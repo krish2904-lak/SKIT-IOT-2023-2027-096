@@ -33,6 +33,17 @@ const makeToken = (sub = 'user-42', extra = {}) => jwt.sign(
   secret,
   { algorithm: 'HS256', expiresIn: '10m' }
 );
+const makeResumeParseResponse = (overrides = {}) => ({
+  extracted_skills: [],
+  extracted_domains: [],
+  projects_count: 0,
+  certifications_count: 0,
+  mapped_features: Object.fromEntries(
+    Array.from({ length: 48 }, (_, index) => [`feature_${index}`, 0])
+  ),
+  merged_profile: { skills: [], interests: [] },
+  ...overrides,
+});
 
 test('bearer authentication rejects missing, expired, and malformed claims', async () => {
   const invoke = (token) => new Promise((resolve) => {
@@ -145,13 +156,41 @@ test('recommendation request contains canonical ERP data but no account identifi
   assert.equal(JSON.stringify(payload).includes('Private Name'), false);
 
   const boundedPayload = buildModelRequest(
-    { preferences: {}, projectsCompleted: 2, certificationsCount: 1 },
+    {
+      preferences: {},
+      skills: [{ name: 'Python', level: 'BEGINNER', source: 'SELF_REPORTED' }],
+      interests: [{ domain: 'AI' }],
+      projectsCompleted: 0,
+      certificationsCount: 0,
+    },
     { branch: 'Computer Science', semester: 6, cgpa: 8, cgpaScale: 10, subjects: [] },
-    { extractedSkills: [], projectsCount: 80, certificationsCount: 40 },
-    {}
+    {
+      extractedSkills: [
+        { name: 'python', level: 'ADVANCED' },
+        { name: 'React', level: 'INTERMEDIATE' },
+      ],
+      extractedDomains: ['ai', 'Cloud'],
+      projectsCount: 80,
+      certificationsCount: 40,
+    },
+    { preferredDomains: ['AI', 'Web Development'] }
   );
   assert.equal(boundedPayload.projects_completed, 20);
   assert.equal(boundedPayload.certifications_count, 10);
+  assert.deepEqual(boundedPayload.skills, [
+    { name: 'Python', level: 'beginner', source: 'SELF_REPORTED' },
+    { name: 'React', level: 'intermediate', source: 'RESUME_PARSED' },
+  ]);
+  assert.deepEqual(boundedPayload.interests, ['AI', 'Web Development', 'Cloud']);
+
+  const manualCounts = buildModelRequest(
+    { preferences: {}, projectsCompleted: 2, certificationsCount: 1 },
+    { branch: 'Computer Science', semester: 6, cgpa: 8, cgpaScale: 10, subjects: [] },
+    { extractedSkills: [], projectsCount: 5, certificationsCount: 4 },
+    {}
+  );
+  assert.equal(manualCounts.projects_completed, 2);
+  assert.equal(manualCounts.certifications_count, 1);
 });
 
 test('recommendation mapping retains roadmap durations and model explanation metadata', () => {
@@ -225,10 +264,35 @@ test('recommendation service calls the configured FastAPI contract and validates
     ),
     { statusCode: 503 }
   );
+  await assert.rejects(
+    requestRecommendations(
+      { preferences: {} },
+      { branch: 'Computer Science', semester: 6, cgpa: 8, cgpaScale: 10, subjects: [] },
+      null,
+      {},
+      async () => Response.json({ model_version: 'test-model', all_ranked_stacks: [] })
+    ),
+    { statusCode: 502 }
+  );
+  await assert.rejects(
+    requestRecommendations(
+      { preferences: {} },
+      { branch: 'Computer Science', semester: 6, cgpa: 8, cgpaScale: 10, subjects: [] },
+      null,
+      {},
+      async () => {
+        const error = new Error('request aborted');
+        error.name = 'AbortError';
+        throw error;
+      }
+    ),
+    { statusCode: 503 }
+  );
 });
 
 test('resume parser proxy forwards bounded multipart bytes without storing the file', async () => {
   let capturedName;
+  let capturedManualProfile;
   const parsed = await parseResume({
     originalname: 'sample_resume.pdf',
     mimetype: 'application/pdf',
@@ -236,16 +300,23 @@ test('resume parser proxy forwards bounded multipart bytes without storing the f
     buffer: Buffer.from('%PDF synthetic'),
   }, async (_url, init) => {
     capturedName = init.body.get('file').name;
-    return Response.json({
+    capturedManualProfile = JSON.parse(init.body.get('manual_profile'));
+    return Response.json(makeResumeParseResponse({
       extracted_skills: [{ name: 'Python', level: 'intermediate' }],
       extracted_domains: ['AI'],
       projects_count: 1,
       certifications_count: 0,
-    });
+    }));
+  }, {
+    student_id: 'anonymous',
+    skills: [{ name: 'Python', level: 'beginner' }],
   });
 
   assert.equal(capturedName, 'sample_resume.pdf');
+  assert.equal(capturedManualProfile.student_id, 'anonymous');
+  assert.equal(capturedManualProfile.skills[0].level, 'beginner');
   assert.equal(parsed.extracted_skills[0].name, 'Python');
+  assert.equal(Object.keys(parsed.mapped_features).length, 48);
   await assert.rejects(
     parseResume({
       originalname: 'resume.exe',
@@ -266,29 +337,64 @@ test('resume parser proxy forwards bounded multipart bytes without storing the f
   );
   await assert.rejects(
     parseResume({
+      originalname: 'large.pdf',
+      mimetype: 'application/pdf',
+      size: 5 * 1024 * 1024 + 1,
+      buffer: Buffer.alloc(1),
+    }),
+    { statusCode: 413 }
+  );
+  await assert.rejects(
+    parseResume({
       originalname: 'resume.pdf',
       mimetype: 'application/pdf',
       size: 4,
       buffer: Buffer.from('data'),
-    }, async () => Response.json({
+    }, async () => Response.json(makeResumeParseResponse({
       extracted_skills: [],
       extracted_domains: [],
       projects_count: -1,
       certifications_count: 0,
-    })),
+    }))),
     { statusCode: 502 }
+  );
+  await assert.rejects(
+    parseResume({
+      originalname: 'resume.pdf',
+      mimetype: 'application/pdf',
+      size: 4,
+      buffer: Buffer.from('data'),
+    }, async () => Response.json(makeResumeParseResponse({
+      mapped_features: { feature_1: Number.NaN },
+    }))),
+    { statusCode: 502 }
+  );
+  await assert.rejects(
+    parseResume({
+      originalname: 'resume.pdf',
+      mimetype: 'application/pdf',
+      size: 4,
+      buffer: Buffer.from('data'),
+    }, async () => {
+      const error = new Error('request aborted');
+      error.name = 'AbortError';
+      throw error;
+    }),
+    { statusCode: 503 }
   );
 });
 
 test('resume upload authenticates, stores parsed metadata, and links it to the caller profile', async (t) => {
   const originals = {
     profileFindOne: StudentProfile.findOne,
+    erpFindOne: ERPRecord.findOne,
     profileUpdateOne: StudentProfile.updateOne,
     resumeCreate: ResumeRecord.create,
     resumeDeleteOne: ResumeRecord.deleteOne,
     globalFetch: global.fetch,
   };
   const profileId = new mongoose.Types.ObjectId();
+  const erpRecordId = new mongoose.Types.ObjectId();
   const resumeId = new mongoose.Types.ObjectId();
   let insertedResume;
   let linkedResumeId;
@@ -298,9 +404,29 @@ test('resume upload authenticates, stores parsed metadata, and links it to the c
     _id: profileId,
     userId: 'user-42',
     toObject() {
-      return { _id: profileId, userId: 'user-42' };
+      return {
+        _id: profileId,
+        userId: 'user-42',
+        erpRecordId,
+        skills: [{ name: 'Python', level: 'BEGINNER', source: 'SELF_REPORTED' }],
+        interests: [{ domain: 'AI' }],
+        preferences: { preferredDomains: ['Web Development'] },
+        projectsCompleted: 1,
+        certificationsCount: 0,
+      };
     },
   });
+  ERPRecord.findOne = async (filter) => {
+    assert.equal(String(filter._id), String(erpRecordId));
+    assert.equal(String(filter.profileId), String(profileId));
+    return {
+      branch: 'Computer Science',
+      semester: 6,
+      cgpa: 8,
+      cgpaScale: 10,
+      subjects: [{ courseCode: 'CS101', name: 'Web Technologies', score: 90 }],
+    };
+  };
   StudentProfile.updateOne = async (filter, update) => {
     assert.equal(String(filter._id), String(profileId));
     assert.equal(filter.userId, 'user-42');
@@ -319,7 +445,13 @@ test('resume upload authenticates, stores parsed metadata, and links it to the c
     const uploaded = init.body.get('file');
     assert.equal(uploaded.name, 'portfolio.pdf');
     assert.equal(uploaded.type, 'application/pdf');
-    return Response.json({
+    const manualProfile = JSON.parse(init.body.get('manual_profile'));
+    assert.equal(manualProfile.skills[0].name, 'Python');
+    assert.deepEqual(manualProfile.interests, ['Web Development', 'AI']);
+    assert.equal(manualProfile.cgpa, 8);
+    assert.equal(manualProfile.academic_scores.web_technologies, 90);
+    assert.equal(JSON.stringify(manualProfile).includes('user-42'), false);
+    return Response.json(makeResumeParseResponse({
       extracted_skills: [
         { name: 'Python', level: 'advanced' },
         { name: 'React', level: 'intermediate' },
@@ -327,10 +459,11 @@ test('resume upload authenticates, stores parsed metadata, and links it to the c
       extracted_domains: ['AI', 'Web Development'],
       projects_count: 2,
       certifications_count: 1,
-    });
+    }));
   };
   t.after(() => {
     StudentProfile.findOne = originals.profileFindOne;
+    ERPRecord.findOne = originals.erpFindOne;
     StudentProfile.updateOne = originals.profileUpdateOne;
     ResumeRecord.create = originals.resumeCreate;
     ResumeRecord.deleteOne = originals.resumeDeleteOne;
@@ -357,6 +490,7 @@ test('resume upload authenticates, stores parsed metadata, and links it to the c
   assert.equal(body.data.resume.id, String(resumeId));
   assert.equal(body.data.resume.fileName, 'portfolio.pdf');
   assert.deepEqual(body.data.resume.extractedSkills.map((skill) => skill.name), ['Python', 'React']);
+  assert.equal(Object.keys(body.data.resume.mappedFeatures).length, 48);
   assert.deepEqual(insertedResume.extractedSkills.map((skill) => skill.level), ['ADVANCED', 'INTERMEDIATE']);
   assert.equal(insertedResume.projectsCount, 2);
   assert.equal(insertedResume.certificationsCount, 1);
@@ -389,11 +523,11 @@ test('profile recommendation endpoint is authenticated and persists FastAPI resu
     userId: 'user-42',
     preferences: { preferredDomains: ['Web Development'] },
     skills: [{ name: 'JavaScript', level: 'INTERMEDIATE', source: 'SELF_REPORTED' }],
-    interests: [],
+    interests: [{ domain: 'AI' }],
     projectsCompleted: 0,
     certificationsCount: 0,
     erpRecordId: new mongoose.Types.ObjectId(),
-    resumeId: null,
+    resumeId: new mongoose.Types.ObjectId(),
   });
   ERPRecord.findOne = async () => ({
     _id: new mongoose.Types.ObjectId(),
@@ -404,7 +538,15 @@ test('profile recommendation endpoint is authenticated and persists FastAPI resu
     cgpaScale: 10,
     subjects: [{ courseCode: 'DEMO-CS301', name: 'Synthetic Web Systems', score: 84 }],
   });
-  ResumeRecord.findOne = async () => null;
+  ResumeRecord.findOne = async () => ({
+    extractedSkills: [
+      { name: 'JavaScript', level: 'ADVANCED' },
+      { name: 'React', level: 'INTERMEDIATE' },
+    ],
+    extractedDomains: ['AI', 'Cloud'],
+    projectsCount: 3,
+    certificationsCount: 2,
+  });
   let inserted;
   Recommendation.insertMany = async (records) => {
     inserted = records;
@@ -414,6 +556,13 @@ test('profile recommendation endpoint is authenticated and persists FastAPI resu
     const payload = JSON.parse(init.body);
     assert.equal(payload.student_id, 'anonymous');
     assert.equal(payload.cgpa, 8.2);
+    assert.deepEqual(payload.skills, [
+      { name: 'JavaScript', level: 'intermediate', source: 'SELF_REPORTED' },
+      { name: 'React', level: 'intermediate', source: 'RESUME_PARSED' },
+    ]);
+    assert.deepEqual(payload.interests, ['Web Development', 'AI', 'Cloud']);
+    assert.equal(payload.projects_completed, 3);
+    assert.equal(payload.certifications_count, 2);
     return Response.json({
       model_version: 'model-test-v1',
       all_ranked_stacks: [{

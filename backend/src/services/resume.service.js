@@ -7,7 +7,10 @@ function serviceError(message, statusCode, code) {
   return error;
 }
 
-async function parseResume(file, fetchImpl = fetch) {
+async function parseResume(file, fetchImpl = fetch, manualProfile = {}) {
+  if (!file || typeof file.originalname !== 'string') {
+    throw serviceError('A PDF or DOCX file is required', 400, 'VALIDATION_ERROR');
+  }
   const extension = file.originalname.split('.').pop().toLowerCase();
   const allowedTypes = {
     pdf: 'application/pdf',
@@ -16,7 +19,7 @@ async function parseResume(file, fetchImpl = fetch) {
   if (!allowedTypes[extension] || file.mimetype !== allowedTypes[extension]) {
     throw serviceError('Only matching PDF and DOCX uploads are supported', 415, 'UNSUPPORTED_MEDIA_TYPE');
   }
-  if (!file.buffer || file.size < 1) {
+  if (!file.buffer || file.buffer.length < 1 || file.size < 1) {
     throw serviceError('Resume file must not be empty', 400, 'VALIDATION_ERROR');
   }
   if (file.size > 5 * 1024 * 1024) {
@@ -29,6 +32,7 @@ async function parseResume(file, fetchImpl = fetch) {
     new Blob([file.buffer], { type: file.mimetype }),
     file.originalname.replace(/[\r\n]/g, '').slice(0, 180)
   );
+  form.append('manual_profile', JSON.stringify(manualProfile));
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), env.aiServiceTimeoutMs);
 
@@ -71,6 +75,16 @@ async function parseResume(file, fetchImpl = fetch) {
       || result.projects_count < 0
       || !Number.isSafeInteger(result.certifications_count)
       || result.certifications_count < 0
+      || !result.mapped_features
+      || typeof result.mapped_features !== 'object'
+      || Array.isArray(result.mapped_features)
+      || Object.keys(result.mapped_features).length !== 48
+      || Object.values(result.mapped_features).some((value) =>
+        !Number.isFinite(value) || value < 0 || value > 1)
+      || !result.merged_profile
+      || typeof result.merged_profile !== 'object'
+      || !Array.isArray(result.merged_profile.skills)
+      || !Array.isArray(result.merged_profile.interests)
     ) {
       throw serviceError('Resume parser returned an invalid response', 502, 'UPSTREAM_SERVICE_ERROR');
     }

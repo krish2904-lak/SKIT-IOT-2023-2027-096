@@ -57,6 +57,7 @@ type ApiErpData = {
 type ApiResume = {
   fileName: string;
   extractedSkills: Array<{ name: string; level: string; confidence: number | null }>;
+  mappedFeatures?: Record<string, number>;
 } | null;
 
 type ApiRecommendation = {

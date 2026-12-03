@@ -17,10 +17,26 @@ function createError(message, statusCode, code) {
   return error;
 }
 
+function mergeUniqueStrings(...groups) {
+  const values = [];
+  const seen = new Set();
+  for (const group of groups) {
+    for (const value of group || []) {
+      if (typeof value !== 'string' || !value.trim()) continue;
+      const normalized = value.trim();
+      const key = normalized.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      values.push(normalized);
+    }
+  }
+  return values;
+}
+
 function buildModelRequest(profile, erpRecord, resume, options) {
   const scores = {};
   for (const [field, matcher] of Object.entries(academicCourseMatchers)) {
-    const values = erpRecord.subjects
+    const values = (erpRecord?.subjects || [])
       .filter((subject) => Number.isFinite(subject.score)
         && matcher.test(`${subject.courseCode} ${subject.name}`))
       .map((subject) => subject.score);
@@ -30,33 +46,52 @@ function buildModelRequest(profile, erpRecord, resume, options) {
   }
 
   const preferences = profile.preferences || {};
-  const skills = [
+  const skills = [];
+  const seenSkills = new Set();
+  for (const skill of [
     ...(profile.skills || []),
     ...((resume && resume.extractedSkills) || []).map((skill) => ({
       name: skill.name,
       level: skill.level,
       source: 'RESUME_PARSED',
     })),
-  ];
-
-  return {
-    student_id: 'anonymous',
-    branch: erpRecord.branch,
-    semester: erpRecord.semester,
-    cgpa: (erpRecord.cgpa / erpRecord.cgpaScale) * 10,
-    academic_scores: scores,
-    skills: skills.map((skill) => ({
-      name: skill.name,
+  ]) {
+    if (!skill || typeof skill.name !== 'string' || !skill.name.trim()) continue;
+    const name = skill.name.trim();
+    const key = name.toLowerCase();
+    if (seenSkills.has(key)) continue;
+    seenSkills.add(key);
+    skills.push({
+      name,
       level: String(skill.level || 'UNKNOWN').toLowerCase(),
       source: skill.source,
-    })),
-    interests: (options.preferredDomains || preferences.preferredDomains || [])
-      .filter((domain) => typeof domain === 'string'),
-    projects_completed: Math.min(20, Math.max(profile.projectsCompleted || 0, resume ? resume.projectsCount : 0)),
-    certifications_count: Math.min(10, Math.max(profile.certificationsCount || 0, resume ? resume.certificationsCount : 0)),
+    });
+  }
+
+  const payload = {
+    student_id: 'anonymous',
+    academic_scores: scores,
+    skills,
+    interests: mergeUniqueStrings(
+      options.preferredDomains,
+      preferences.preferredDomains,
+      (profile.interests || []).map((interest) => interest.domain),
+      resume && resume.extractedDomains
+    ),
+    projects_completed: Math.min(20,
+      profile.projectsCompleted > 0 ? profile.projectsCompleted : (resume?.projectsCount || 0)),
+    certifications_count: Math.min(10,
+      profile.certificationsCount > 0 ? profile.certificationsCount : (resume?.certificationsCount || 0)),
     top_k: options.requestedCount || 3,
     resume_uploaded: Boolean(resume),
   };
+
+  if (erpRecord) {
+    payload.branch = erpRecord.branch;
+    payload.semester = erpRecord.semester;
+    payload.cgpa = (erpRecord.cgpa / erpRecord.cgpaScale) * 10;
+  }
+  return payload;
 }
 
 function durationFromLabel(label) {

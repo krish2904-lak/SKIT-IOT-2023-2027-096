@@ -2,6 +2,7 @@ const StudentProfile = require('../models/StudentProfile');
 const ERPRecord = require('../models/ERPRecord');
 const ResumeRecord = require('../models/ResumeRecord');
 const { parseResume } = require('../services/resume.service');
+const { buildModelRequest } = require('../services/recommendation.service');
 
 function apiError(message, statusCode, code) {
   const error = new Error(message);
@@ -213,7 +214,11 @@ async function uploadResume(req, res) {
   const profile = await StudentProfile.findOne({ userId: req.userId });
   if (!profile) throw apiError('Profile setup is required', 404, 'NOT_FOUND');
   const profileData = plain(profile);
-  const parsed = await parseResume(req.file);
+  const erpRecord = profileData.erpRecordId
+    ? await ERPRecord.findOne({ _id: profileData.erpRecordId, profileId: profileData._id })
+    : null;
+  const manualProfile = buildModelRequest(profileData, plain(erpRecord), null, {});
+  const parsed = await parseResume(req.file, undefined, manualProfile);
   const uploadedAt = new Date();
   const safeName = req.file.originalname.replace(/[\r\n]/g, '').slice(0, 180);
   const extractedSkills = (parsed.extracted_skills || []).map((skill) => ({
@@ -253,7 +258,15 @@ async function uploadResume(req, res) {
     throw error;
   }
 
-  res.status(201).json({ success: true, data: { resume: publicResume(resume) } });
+  res.status(201).json({
+    success: true,
+    data: {
+      resume: {
+        ...publicResume(resume),
+        mappedFeatures: parsed.mapped_features,
+      },
+    },
+  });
 }
 
 module.exports = {
