@@ -47,3 +47,20 @@ This document records architectural decisions, working assumptions, and integrat
   - Modularized `InputFormPage` to seamlessly orchestrate the 6 input components with section anchor filters, sticky action footer with real-time vector summaries, and robust client-side validation.
   - Synchronized `DashboardContext` and types (`StudentInputFormData`, `StudentProfile`, `AcademicScoresData`) for full alignment with the backend and AI microservice schemas.
 
+---
+
+## Sprint 3 — Recommendation Technology Stack Display Screens
+
+- **Full 7-Stack Catalog & Stack-Specific SHAP Mock Alignment (`frontend/src/mocks/`):**
+  - Expanded `recommendation.ts` to cover all 7 ML catalog stacks (`MERN_FULL_STACK`, `IOT_EMBEDDED_SYSTEMS`, `AI_ML_ENGINEERING`, `CLOUD_DEVOPS`, `DATA_ANALYTICS`, `MOBILE_APP_DEV`, `CYBERSECURITY`) with component layer descriptions and 3-phase roadmaps aligned to `model/recommendation/tech_stacks.py`.
+  - Updated `explanation.ts` and `mockApi.ts` with `getExplanationForStack()` so selecting any stack dynamically renders stack-relevant positive/negative SHAP drivers.
+- **Modular Recommendation UI Components (`frontend/src/components/recommendation/`):**
+  - **`RecommendationSummaryHero`:** Highlights the #1 primary recommended stack with match score, prep horizon, and live overlap percentage against the student's existing skills.
+  - **`RecommendationFilterBar`:** Live search (by stack title, tool, or role), domain category filters, difficulty filter, sort selector (`MATCH`, `RANK`, `PREP`), and `Split Inspector` / `Catalog Grid` layout toggle.
+  - **`RecommendationCard`:** Ranked recommendation card with visual compatibility progress bar, skill coverage ratio, preview tech badges, and history bookmarking.
+  - **`TechStackLayerBreakdown`:** Groups recommended technologies by architectural layer (`Frontend`, `Backend`, `Database`, `DevOps`, `AI_ML`, `IoT`), showing tool descriptions and live student profile skill match vs. learning gaps.
+  - **`LearningRoadmapTimeline`:** Interactive 3-phase execution timeline with milestone completion toggles, recommended resources, and copy-to-clipboard support.
+- **Inline Inspector Fix (`DashboardContext.tsx` & `RecommendationsPage.tsx`):**
+  - Added `handleInspectStack` so clicking a stack card updates the inline detail inspector and SHAP waterfall chart on the Recommendations screen without forcing an immediate tab switch, while preserving explicit navigation to the full SHAP report screen.
+
+
