@@ -10,6 +10,8 @@
 - No trusted institutional ERP connector is configured. `POST /api/profile/erp` returns `503 SERVICE_UNAVAILABLE`. Recommendations require a trusted ERP snapshot already linked to the authenticated user's profile. The development seed is explicitly synthetic and must not be used as real ERP evidence.
 - Resume upload accepts one PDF or DOCX file of at most 5 MiB. Its bytes are held in memory for parsing and are not saved; parsed skill names, counts, filename, and file metadata are persisted.
 - The backend sends no account ID, ERP ID, name, or raw resume to the recommendation endpoint. It sends a constant anonymous model identifier and canonical structured features.
+- Production startup requires a 32-byte `JWT_SECRET` and explicitly configured exact `CORS_ORIGINS`. `JWT_ISSUER` and `JWT_AUDIENCE`, when configured from the trusted issuer contract, are verified.
+- Express applies configurable in-memory per-IP limits: 120 API requests and 10 resume uploads per 15 minutes by default. These limits are per process; multi-replica deployments require a shared store or edge-gateway policy.
 
 ## Common response conventions
 
@@ -35,11 +37,21 @@ Error:
 
 List responses include `meta.pagination` with one-based `page`, `limit`, `total`, and `totalPages`. The default limit is 20; the maximum is 100. All student endpoints except health require `Authorization: Bearer <external-access-token>`.
 
+Requests over the configured API or resume-upload limit receive HTTP `429` with the common error envelope and `RATE_LIMITED` code. `RateLimit` response headers indicate the current policy and retry window.
+
 ## Routes
 
 ### Health
 
-`GET /api/health` is public. It returns `200` only when MongoDB is connected; otherwise it returns `503`.
+All health probes are public:
+
+- `GET /api/health/live` reports process liveness without dependency checks.
+- `GET /api/health` preserves the legacy MongoDB-connected check.
+- `GET /api/health/ready` returns `200` only when MongoDB and the AI model readiness endpoint both report ready; otherwise it returns `503`. The internal FastAPI `GET /ready` is `503` until its approved model, preprocessor, and metadata artifacts load.
+
+The AI service's `GET /health` reports process liveness only. It is not a model-readiness signal.
+
+When the required model artifacts are unavailable, recommendation, model-info, and SHAP endpoints return `503 MODEL_NOT_READY`. The AI service no longer asks its predictor to train during service startup or API inference. Model training remains a separate explicit model-owner operation.
 
 ### Profile
 
