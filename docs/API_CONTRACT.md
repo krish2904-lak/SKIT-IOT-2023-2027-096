@@ -68,7 +68,9 @@ List responses include `meta.pagination` with one-based `page`, `limit`, `total`
 
 `POST /api/profile/erp` requests a trusted refresh. It currently returns `503 SERVICE_UNAVAILABLE` because no connector is configured.
 
-`POST /api/profile/resume` accepts multipart form field `file` (PDF or DOCX, at most 5 MiB) and returns `201` with parsed resume metadata. Parsing completes before the response; original file bytes are not retained.
+`POST /api/profile/resume` accepts multipart form field `file` (PDF or DOCX, at most 5 MiB) and returns `201` with parsed resume metadata and a `mappedFeatures` object containing the AI service's 48 normalized feature values. The gateway builds a `manual_profile` from the authenticated profile and, only when linked, its trusted ERP snapshot; clients cannot submit or override this profile. Manual skills and positive manually entered project/certification counts take precedence over conflicting resume extraction. Resume-only skills and domains are retained when not already present.
+
+The gateway forwards the file and generated `manual_profile` to FastAPI as multipart fields. Parsing completes before the response; original file bytes and `mappedFeatures` are not persisted. The map is returned only from the upload request for immediate integration use. Subsequent recommendations are derived from the stored profile, linked ERP snapshot, and parsed resume metadata. Invalid parser contracts, including a feature map that is not exactly 48 finite normalized values, return `502 UPSTREAM_SERVICE_ERROR`.
 
 ### Recommendations
 
@@ -117,7 +119,7 @@ The model's returned score is a probability-derived ranking score clamped by the
 
 The backend derives academic subject scores only from matching subjects in the trusted ERP snapshot. When no subject matches a supported academic feature, the backend omits that field; FastAPI's request schema currently supplies `70.0` as its default. This is a model input default, not an observed student grade. The adapter always supplies actual ERP CGPA, branch, and semester. If the preprocessor receives missing features directly, it defaults CGPA to `7.0`, academic scores to `70.0`, and project count to `1`; these must not be presented as verified ERP or student data. Model inputs cap project and certification counts at 20 and 10 respectively.
 
-The current model consumes selected domains, skills, matched academic scores, CGPA, branch/semester, project count, and certification count. `preferredCareer`, `weeklyStudyHours`, and `learningPace` are persisted profile preferences but are not model features or roadmap-duration controls in this implementation.
+The current model consumes selected domains, skills, matched academic scores, CGPA, branch/semester, project count, and certification count. During recommendation generation, case-insensitive duplicates are removed; manual skills and domains are retained first, with resume-only values appended. A positive manual project or certification count wins; when it is zero, the extracted resume count is used and bounded by the model limits. `preferredCareer`, `weeklyStudyHours`, and `learningPace` are persisted profile preferences but are not model features or roadmap-duration controls in this implementation.
 
 The ERP connector is not implemented, so a fresh profile cannot generate a recommendation until a trusted ERP integration provisions a snapshot. The external token issuer is also outside this repository. These are deployment/integration requirements, not capabilities supplied by this MVP.
 

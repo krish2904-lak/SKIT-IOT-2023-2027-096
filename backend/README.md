@@ -42,13 +42,15 @@ All success responses use `{ "success": true, "data": ... }`; errors use `{ "suc
 | `GET /api/profile` | Returns the authenticated user's profile, linked trusted ERP snapshot, and latest parsed-resume metadata. |
 | `PUT /api/profile` | Creates or updates editable profile fields. Browser-submitted skills are always self-reported and unverified; existing ERP/resume-sourced skills are preserved. |
 | `POST /api/profile/erp` | Returns `503` until a trusted ERP connector is configured. |
-| `POST /api/profile/resume` | Parses one PDF or DOCX up to 5 MiB and returns `201`. The file is held in memory for parsing and is not retained; parsed metadata and skill names are persisted. |
+| `POST /api/profile/resume` | Parses one PDF or DOCX up to 5 MiB and returns `201`. The file is held in memory and is not retained. The gateway forwards a manual profile assembled from the authenticated profile and linked trusted ERP snapshot. Parsed metadata and skill names are persisted; the 48-value `mappedFeatures` result is returned for the upload response only. |
 | `GET /api/recommendations` | Lists the authenticated user's stored candidates; supports `page`, `limit` (1–100), and exact `category`. |
 | `POST /api/recommendations` | Calls FastAPI using canonical profile/ERP/resume data and stores the returned candidates. A trusted ERP snapshot is required. |
 | `GET /api/recommendations/:id` | Returns an owned recommendation. |
 | `GET /api/recommendations/:id/explanation` | Returns the stored model explanation. |
 | `GET /api/recommendations/:id/roadmap` | Returns the stored roadmap. |
 | `GET /api/history` | Lists one latest-ranked summary per generated run; history is automatic and has no separate save operation. |
+
+Resume uploads accept only PDF and DOCX and reject empty or oversized content. The gateway sends the `file` and generated `manual_profile` multipart fields to FastAPI. It validates extraction fields, the merged profile, and exactly 48 finite normalized feature values before persisting metadata. Original file bytes and feature maps are not stored. Recommendation inputs keep manual skills/domains first, append resume-only values, and prefer positive manually entered project/certification counts over extracted counts.
 
 Recommendation model scores are returned on a `0_TO_100` scale but are marked `UNCALIBRATED`; they are not probabilities, confidence, or outcome guarantees. The separate `confidence.value` remains `null`. SHAP contributions are model attributions on the model's probability output scale, not score boosts. Missing matched ERP subject scores are omitted by the adapter, then currently receive FastAPI's schema default of `70.0`; disclose this model-side default rather than presenting it as an ERP fact. The adapter supplies the actual ERP CGPA and other canonical values.
 
