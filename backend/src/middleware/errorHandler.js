@@ -32,6 +32,15 @@ function errorHandler(error, _req, res, next) {
   const isServerError = statusCode >= 500;
   const requestId = randomUUID();
 
+  if (isServerError) {
+    console.error(JSON.stringify({
+      event: 'api_error',
+      requestId,
+      statusCode,
+      errorName: typeof error.name === 'string' ? error.name : 'Error',
+    }));
+  }
+
   res.set('X-Request-Id', requestId);
   res.status(statusCode).json({
     success: false,

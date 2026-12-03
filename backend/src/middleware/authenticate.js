@@ -30,11 +30,15 @@ function authenticate(req, _res, next) {
   }
 
   try {
-    const claims = jwt.verify(match[1], env.jwtSecret, {
+    const verifyOptions = {
       algorithms: ['HS256'],
       maxAge: '15m',
       clockTolerance: 5,
-    });
+    };
+    if (env.jwtIssuer) verifyOptions.issuer = env.jwtIssuer;
+    if (env.jwtAudience) verifyOptions.audience = env.jwtAudience;
+
+    const claims = jwt.verify(match[1], env.jwtSecret, verifyOptions);
 
     if (
       typeof claims === 'string'

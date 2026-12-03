@@ -5,6 +5,7 @@ Random Forest recommendations, TreeSHAP explainability, and resume parsing with 
 """
 
 import json
+import logging
 import sys
 from pathlib import Path
 from typing import Dict, Any, List, Optional
@@ -33,15 +34,44 @@ from app.resume import (
     merge_resume_with_manual,
 )
 
+logger = logging.getLogger("uvicorn.error")
+MODEL_ARTIFACT_DIR = PROJECT_ROOT / "model" / "saved_models"
+REQUIRED_MODEL_ARTIFACTS = (
+    MODEL_ARTIFACT_DIR / "rf_tech_stack_model.joblib",
+    MODEL_ARTIFACT_DIR / "preprocessor.joblib",
+    MODEL_ARTIFACT_DIR / "model_metadata.json",
+)
+
+
+def _missing_model_artifacts() -> list[str]:
+    return [path.name for path in REQUIRED_MODEL_ARTIFACTS if not path.is_file()]
+
+
+def _require_model_ready() -> None:
+    if not getattr(app.state, "model_ready", False):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "MODEL_NOT_READY",
+                "message": "Approved model artifacts are unavailable or failed to load.",
+            },
+        )
+
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Warms up and caches the model predictor and TreeSHAP explainer once at startup."""
-    try:
-        TechStackPredictor.get_instance()
-        ShapExplainer.get_instance()
-    except Exception as e:
-        print(f"[STARTUP NOTE] Warm-up initialization: {e}")
+async def lifespan(application: FastAPI):
+    """Loads only approved artifacts; service startup must never trigger model training."""
+    application.state.model_ready = False
+    missing = _missing_model_artifacts()
+    if missing:
+        logger.warning("AI model not ready; missing required artifacts: %s", ", ".join(missing))
+    else:
+        try:
+            TechStackPredictor.get_instance()
+            ShapExplainer.get_instance()
+            application.state.model_ready = True
+        except Exception as error:
+            logger.error("AI model initialization failed (%s)", type(error).__name__)
     yield
 
 
@@ -54,6 +84,7 @@ app = FastAPI(
     version="1.1.0",
     lifespan=lifespan,
 )
+app.state.model_ready = False
 
 # Enable CORS for frontend and Node.js gateway access
 app.add_middleware(
@@ -71,9 +102,17 @@ def health_check():
     return {"status": "ok", "service": "ai-service"}
 
 
+@app.get("/ready", tags=["System"])
+def readiness_check():
+    """Reports whether approved recommendation and explainability artifacts loaded."""
+    _require_model_ready()
+    return {"status": "ready", "service": "ai-service"}
+
+
 @app.get("/api/v1/model-info", tags=["Model"])
 def get_model_info():
     """Returns metadata, accuracy, and active configuration of the trained model."""
+    _require_model_ready()
     try:
         predictor = TechStackPredictor.get_instance()
         return {
@@ -86,12 +125,15 @@ def get_model_info():
             "target_classes": predictor.classes,
             "top_influential_features": predictor.metadata.get("top_features", [])[:5],
         }
-    except Exception as e:
-        return {
-            "status": "not_loaded",
-            "error": str(e),
-            "instruction": "Run `python -m model.training.train` to train and serialize the model.",
-        }
+    except Exception as error:
+        logger.error("AI model metadata request failed (%s)", type(error).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "MODEL_NOT_READY",
+                "message": "Approved model metadata is unavailable.",
+            },
+        ) from error
 
 
 @app.get("/api/v1/tech-stacks", tags=["Catalog"])
@@ -118,13 +160,18 @@ def recommend_tech_stack(
     and returns top-K ranked tech-stack recommendations matching project data contracts.
     When explain=true, attaches SHAP TreeExplainer feature attributions and summary.
     """
+    _require_model_ready()
     try:
         predictor = TechStackPredictor.get_instance()
-    except Exception as e:
+    except Exception as error:
+        logger.error("AI predictor initialization failed (%s)", type(error).__name__)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"Recommendation model unavailable: {str(e)}",
-        )
+            detail={
+                "code": "MODEL_NOT_READY",
+                "message": "The recommendation model is unavailable.",
+            },
+        ) from error
 
     # Convert Pydantic model to dict for preprocessor
     student_data = profile.model_dump()
@@ -136,11 +183,15 @@ def recommend_tech_stack(
 
     try:
         result = predictor.predict_for_student(student_data, top_k=top_k)
-    except Exception as e:
+    except Exception as error:
+        logger.error("AI recommendation inference failed (%s)", type(error).__name__)
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Inference error: {str(e)}",
-        )
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "code": "INFERENCE_FAILED",
+                "message": "Recommendation inference failed.",
+            },
+        ) from error
 
     # When explain is requested, compute TreeSHAP feature contributions
     if explain:
@@ -163,11 +214,15 @@ def recommend_tech_stack(
                 st_code = item["stack_code"]
                 if st_code in shap_map:
                     item["explanation"] = shap_map[st_code]
-        except Exception as e:
+        except Exception as error:
+            logger.error("AI recommendation explanation failed (%s)", type(error).__name__)
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"SHAP explanation generation error: {str(e)}",
-            )
+                detail={
+                    "code": "EXPLANATION_FAILED",
+                    "message": "Recommendation explanation generation failed.",
+                },
+            ) from error
 
     result["recommendations"] = result.get("all_ranked_stacks", [])
     return result
@@ -200,13 +255,18 @@ def explain_tech_stack_recommendation(request: ExplanationRequest) -> Dict[str, 
     top 5 negative factors (with feature, label, value, shapValue), and learning prerequisites.
     Conforms directly to the frontend StackExplanation contract.
     """
+    _require_model_ready()
     try:
         explainer = ShapExplainer.get_instance()
-    except Exception as e:
+    except Exception as error:
+        logger.error("TreeSHAP initialization failed (%s)", type(error).__name__)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail=f"TreeSHAP explainability engine unavailable: {str(e)}",
-        )
+            detail={
+                "code": "MODEL_NOT_READY",
+                "message": "The explanation model is unavailable.",
+            },
+        ) from error
 
     # Extract student data dictionary from request (handles nested profile or direct fields)
     if request.profile is not None:
@@ -224,11 +284,15 @@ def explain_tech_stack_recommendation(request: ExplanationRequest) -> Dict[str, 
             top_n=5,
         )
         return explanation
-    except Exception as e:
+    except Exception as error:
+        logger.error("TreeSHAP explanation failed (%s)", type(error).__name__)
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Explanation generation error: {str(e)}",
-        )
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "code": "EXPLANATION_FAILED",
+                "message": "Explanation generation failed.",
+            },
+        ) from error
 
 
 @app.get(
@@ -240,6 +304,7 @@ def get_global_shap_importance(top_n: int = Query(15, ge=1, le=48)) -> Dict[str,
     Computes global feature importance across dataset samples via mean absolute SHAP value.
     Used for research paper publication analysis and model transparency reporting.
     """
+    _require_model_ready()
     try:
         explainer = ShapExplainer.get_instance()
         importance = explainer.get_global_feature_importance(top_n=top_n)
@@ -247,11 +312,15 @@ def get_global_shap_importance(top_n: int = Query(15, ge=1, le=48)) -> Dict[str,
             "top_n": top_n,
             "global_feature_importance": importance,
         }
-    except Exception as e:
+    except Exception as error:
+        logger.error("Global SHAP importance failed (%s)", type(error).__name__)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Global SHAP calculation error: {str(e)}",
-        )
+            detail={
+                "code": "EXPLANATION_FAILED",
+                "message": "Global explanation calculation failed.",
+            },
+        ) from error
 
 
 @app.post(

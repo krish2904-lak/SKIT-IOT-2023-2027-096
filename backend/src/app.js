@@ -9,13 +9,20 @@ const recommendationRoutes = require('./routes/recommendation.routes');
 const historyRoutes = require('./routes/history.routes');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
+const createRateLimit = require('./middleware/rateLimit');
 
 const app = express();
 
+app.set('trust proxy', env.trustProxyHops);
 app.use(helmet());
 app.use(cors({ origin: env.corsOrigins }));
 app.use(express.json({ limit: '1mb' }));
-app.use(morgan('dev'));
+app.use(morgan(':method :status :response-time ms'));
+app.use('/api', createRateLimit({
+  windowMs: env.apiRateLimitWindowMs,
+  limit: env.apiRateLimitMax,
+  skipHealth: true,
+}));
 
 app.use('/api/health', healthRoutes);
 app.use('/api/profile', profileRoutes);

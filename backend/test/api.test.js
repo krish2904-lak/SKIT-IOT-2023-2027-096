@@ -1,6 +1,7 @@
 process.env.JWT_SECRET = 'test-secret-with-at-least-thirty-two-bytes';
 
 const assert = require('node:assert/strict');
+const express = require('express');
 const http = require('node:http');
 const test = require('node:test');
 const jwt = require('jsonwebtoken');
@@ -12,6 +13,7 @@ const ERPRecord = require('../src/models/ERPRecord');
 const ResumeRecord = require('../src/models/ResumeRecord');
 const Recommendation = require('../src/models/Recommendation');
 const {
+  getProfile,
   validateProfileBody,
   updateProfile,
 } = require('../src/controllers/profile.controller');
@@ -24,6 +26,7 @@ const {
   requestRecommendations,
 } = require('../src/services/recommendation.service');
 const { parseResume } = require('../src/services/resume.service');
+const createRateLimit = require('../src/middleware/rateLimit');
 const { validateOptions } = require('../src/controllers/recommendation.controller');
 const realFetch = global.fetch;
 
@@ -58,6 +61,32 @@ test('bearer authentication rejects missing, expired, and malformed claims', asy
     expiresIn: -1,
   }))).error.statusCode, 401);
   assert.equal((await invoke(makeToken())).userId, 'user-42');
+});
+
+test('API rate limiter returns a standard JSON 429 response', async (t) => {
+  const limitedApp = express();
+  limitedApp.use(createRateLimit({ windowMs: 60_000, limit: 2 }));
+  limitedApp.get('/api/resource', (_req, res) => res.json({ success: true }));
+
+  const server = http.createServer(limitedApp);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => {
+    server.close(resolve);
+    server.closeAllConnections();
+  }));
+  const address = server.address();
+  const responses = await Promise.all(
+    Array.from({ length: 3 }, () => realFetch(`http://127.0.0.1:${address.port}/api/resource`))
+  );
+  const statuses = responses.map((response) => response.status).sort();
+  const limitedResponse = responses.find((response) => response.status === 429);
+
+  assert.deepEqual(statuses, [200, 200, 429]);
+  assert.match(limitedResponse.headers.get('ratelimit'), /r=0/);
+  const limitedBody = await limitedResponse.json();
+  assert.equal(limitedBody.success, false);
+  assert.equal(limitedBody.error.code, 'RATE_LIMITED');
+  assert.match(limitedBody.error.requestId, /^[0-9a-f-]{36}$/i);
 });
 
 test('profile updates cannot assert ERP or resume provenance', () => {
@@ -124,6 +153,24 @@ test('profile updates preserve trusted skills while replacing self-reported skil
   assert.deepEqual(updated.skills.map((skill) => skill.name), ['Database Systems', 'React']);
   assert.equal(response.body.data.profile.skills[0].verificationStatus, 'VERIFIED');
   assert.equal(response.body.data.profile.skills[1].source, 'SELF_REPORTED');
+});
+
+test('profile lookup scopes the database query to the authenticated subject', async (t) => {
+  const originalFindOne = StudentProfile.findOne;
+  let lookup;
+  StudentProfile.findOne = async (filter) => {
+    lookup = filter;
+    return null;
+  };
+  t.after(() => {
+    StudentProfile.findOne = originalFindOne;
+  });
+
+  await assert.rejects(
+    getProfile({ userId: 'authenticated-student-a' }, {}),
+    { statusCode: 404 }
+  );
+  assert.deepEqual(lookup, { userId: 'authenticated-student-a' });
 });
 
 test('recommendation request contains canonical ERP data but no account identifiers', () => {
