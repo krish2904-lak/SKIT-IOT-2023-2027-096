@@ -227,3 +227,12 @@ Sprint 4 introduces an automated resume extraction pipeline encapsulated under `
    - `POST /api/v1/recommend/from-resume`: End-to-end ingestion, mapping, profile merging, and Random Forest inference with optional TreeSHAP explanation (`?explain=true`).
    - Detailed schema and integration examples are documented in `docs/resume-extraction-api-contract.md`.
 
+---
+
+## 14. Profile Analysis, Missing-Skill Identification & TF-IDF Cosine Similarity
+
+To complement Random Forest probability ranking and TreeSHAP attributions, `model.recommendation.analyzer` adds deterministic NLP and gap analysis:
+- **`StackSimilarityScorer` (TF-IDF + Cosine Similarity):** Vectorizes each of the 7 technology stack specifications (title, category, summary, technologies, target roles, roadmap topics) using unigram/bigram `TfidfVectorizer` and computes cosine similarity `[0.0, 1.0]` against a weighted student skill/interest/goal document.
+- **`analyze_stack_fit()`:** Computes per-stack `matched_skills`, `missing_skills`, and prioritized `next_to_learn` modules (drawn from `STACK_FEATURE_MAPPING` remedies and Phase 1 roadmap topics), attached additively to every recommendation item.
+- **`analyze_student_profile()`:** Computes an aggregate `profile_readiness_score` (`0–100`) combining academic standing (40%), skill breadth across 5 technical categories (40%), and portfolio experience (20%), plus `top_similar_stacks` via TF-IDF cosine similarity.
+

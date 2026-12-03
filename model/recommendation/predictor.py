@@ -12,6 +12,7 @@ import numpy as np
 
 from model.preprocessing.preprocessor import StudentDataPreprocessor
 from model.recommendation.tech_stacks import get_stack_metadata, TECH_STACK_CATALOG
+from model.recommendation.analyzer import StackSimilarityScorer, analyze_stack_fit
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DEFAULT_MODEL_DIR = BASE_DIR / "model" / "saved_models"
@@ -133,6 +134,7 @@ class TechStackPredictor:
 
         # Sort indices by probability descending
         sorted_indices = np.argsort(probabilities)[::-1]
+        similarity_scores = StackSimilarityScorer.get_instance().compute_similarities(student_data)
 
         recommendations = []
         top_k = min(top_k, len(self.classes))
@@ -140,11 +142,12 @@ class TechStackPredictor:
         for rank, idx in enumerate(sorted_indices[:top_k], start=1):
             stack_code = self.classes[idx]
             prob = float(probabilities[idx])
-            # Match score scaled to percentage (clamped 10.0% to 98.5% for natural UI display)
+            # Match score scaled to percentage (clamped 15.0% to 98.5% for natural UI display)
             match_score = round(min(98.5, max(15.0, prob * 100.0)), 1)
 
             meta = get_stack_metadata(stack_code)
             reason = self._generate_reason_snippet(stack_code, student_data, feature_vector)
+            fit = analyze_stack_fit(student_data, stack_code, self.preprocessor)
 
             rec_item = {
                 "id": meta["id"],
@@ -152,11 +155,15 @@ class TechStackPredictor:
                 "title": meta["title"],
                 "category": meta["category"],
                 "matchScore": match_score,
+                "similarity_score": similarity_scores.get(stack_code, 0.0),
                 "difficulty": meta["difficulty"],
                 "estimatedTimeToLearn": meta["estimated_time_to_learn"],
                 "targetRoles": meta["target_roles"],
                 "technologies": meta["technologies"],
                 "whyRecommendedSnippet": reason,
+                "matched_skills": fit["matched_skills"],
+                "missing_skills": fit["missing_skills"],
+                "next_to_learn": fit["next_to_learn"],
                 "rank": rank,
                 "roadmap": meta.get("roadmap", []),
             }
