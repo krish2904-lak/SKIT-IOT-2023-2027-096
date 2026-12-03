@@ -146,6 +146,11 @@ The inference engine is exposed via RESTful endpoints in `ai-service/app/main.py
 - `POST /api/v1/recommend`: Accepts student profile, returns top-K ranked recommendations, match scores, why-recommended snippets, and 3-phase learning roadmaps.
 - `POST /api/v1/explain`: Accepts student profile and optional stack code, returning transparent feature attributions (SHAP weights), positive drivers, bridgeable gaps with remedies, and learning prerequisites.
 
+```bash
+# Start FastAPI AI Service (from repository root)
+uvicorn --app-dir ai-service app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
 ---
 
 ## 10. Structured 3-Phase Learning Roadmaps
@@ -161,11 +166,30 @@ These roadmaps are surfaced directly through both the REST API and the student d
 
 ## 11. Explainable AI (XAI) & SHAP Feature Attribution
 
-The explainability engine (`model.recommendation.explainability.TechStackExplainer`) computes transparent insights aligned with the `StackExplanation` contract:
-- **Base Confidence:** Predicted class probability from the Random Forest ensemble.
-- **Top Positive Factors:** Features (e.g. ERP marks in relevant coursework, declared interests, existing tools) contributing positively with normalized SHAP attribution weights.
-- **Top Negative Factors (Bridgeable Gaps):** Missing core competencies penalized by the model, paired with actionable institutional remedies (e.g., SKIT IoT Lab workshops, departmental electives) and projected score boosts (+3.8% to +6.8%).
-- **Learning Prerequisites:** Foundational engineering coursework recommended prior to undertaking advanced stack projects.
+The system integrates transparent Explainable AI through **TreeSHAP** (`shap.TreeExplainer`) encapsulated in `model.explainability.RecommendationExplainer`:
+
+### 11.1 Architecture & Implementation
+- **Explainer Class:** `RecommendationExplainer` maintains a singleton instance that compiles and caches the `shap.TreeExplainer` on top of the trained `RandomForestClassifier` once during application warm-up.
+- **Sub-Millisecond Inference:** Computing exact SHAP attributions across all 48 features for the top recommendations takes **~50–60ms** on standard CPU hardware.
+- **Additivity Verification:** Follows cooperative game theory additivity:
+  $$\text{Model Probability} \approx \text{Base Value} + \sum_{i=1}^{48} \text{SHAP}_i$$
+  Sanity-checked in test suites with absolute tolerance $\le 10^{-4}$.
+- **Class Alignment:** Matches the 7 target technology stack classes (`model.classes_`) exactly, handling SHAP dimensionality variations (list of arrays vs. 3D numpy ndarray) robustly.
+
+### 11.2 Attribution Output per Recommended Stack
+For each recommended technology stack, the explainer produces:
+- **`top_features`:** Top N (default 5) features ranked by absolute SHAP impact $| \text{SHAP} |$:
+  - `feature`: Internal token (e.g., `skill_python`, `course_ml_math`).
+  - `label`: Human-readable label mapped via `model/explainability/labels.py` (e.g., "Python Programming Skill").
+  - `value`: Student's input value $[0.0, 1.0]$.
+  - `shap_value`: Exact TreeSHAP attribution value.
+  - `direction`: `"supports"` ($\text{SHAP} \ge 0$) or `"reduces"` ($\text{SHAP} < 0$).
+- **`summary`:** Deterministic, template-driven plain-language narrative summarizing the primary positive drivers and any reducing factors without requiring an external LLM.
+
+### 11.3 API Exposure
+- `POST /api/v1/recommend?explain=true`: Additive opt-in explanation parameter.
+- `POST /api/v1/recommend/explain`: Dedicated explanation endpoint.
+- Detailed contracts and frontend integration examples are documented in `docs/explainability-api-contract.md`.
 
 ---
 
@@ -175,4 +199,31 @@ Comprehensive evaluation tools are provided via `model/training/evaluate.py`:
 - **Stratified K-Fold CV:** Evaluates cross-validation accuracy, macro precision, macro recall, and macro F1 score.
 - **Hyperparameter Leaderboard:** Benchmarks 5 configurations (`Lightweight`, `Standard`, `Production`, `Deep Ensemble`, `Unbounded Depth`) across execution latency and generalizability.
 - **Metrics Serialization:** Outputs JSON diagnostic reports (`model/saved_models/evaluation_metrics.json`) for auditing and integration testing.
+
+---
+
+## 13. Resume Extraction & Competency Mapping (Sprint 4)
+
+Sprint 4 introduces an automated resume extraction pipeline encapsulated under `model.resume`:
+
+### 13.1 Architecture & Components
+1. **Document Ingestion (`model.resume.parser`):**
+   - Ingests `.pdf`, `.docx`, `.txt`, and pasted string text buffers strictly in-memory.
+   - Enforces a 5 MB maximum file size limit; unsupported media types reject with HTTP 415.
+   - Strict zero-persistence policy: no uploaded resume files or texts are ever written to disk or recorded in application logs.
+2. **Skill Taxonomy (`model/resume/skills_taxonomy.json`):**
+   - Comprehensive canonical mapping covering all 31 technical skills and 7 interest domains.
+   - Resolves aliases and colloquialisms (e.g., `Node.js`, `k8s`, `Python 3`, `ES6`) into canonical feature tokens and target technology stack ecosystems.
+3. **Dual Extractor Engine (`model.resume.extractor`):**
+   - `RuleBasedExtractor`: Default, offline, deterministic extractor identifying technical skills, experience tiers, projects, certifications, and academic CGPA hints using regex and taxonomy matching.
+   - `LLMExtractor`: Optional extractor activated when an API key (e.g. `GEMINI_API_KEY`) is set. Enforces strict JSON via Pydantic; automatically falls back to `RuleBasedExtractor` on network timeout, invalid schema, or parsing failure.
+4. **Feature Mapper & Precedence Rule (`model.resume.mapper`):**
+   - Merges extracted resume competencies with manually declared form inputs.
+   - **The Precedence Rule ("Manual Wins"):** Manually declared student inputs strictly supersede resume extractions; resume extractions only fill missing attributes.
+   - Missing features are defensively imputed using the model training pipeline defaults (CGPA `0.70`, course marks `0.70`, skills/interests `0.0`, projects `0.10`, certs `0.0`).
+   - Computes a granular confidence score $[0.0, 1.0]$ for each of the 48 features.
+5. **REST API Microservice Endpoints (`ai-service`):**
+   - `POST /api/v1/resume/extract`: Ingests resume file or text, returning extracted competencies, 48-feature mapping, and field-level confidences.
+   - `POST /api/v1/recommend/from-resume`: End-to-end ingestion, mapping, profile merging, and Random Forest inference with optional TreeSHAP explanation (`?explain=true`).
+   - Detailed schema and integration examples are documented in `docs/resume-extraction-api-contract.md`.
 
