@@ -191,9 +191,9 @@ The following are Lakshya-authored commits shown in Git history. Contributions b
 | `96a73b1db081c0616aee0795fe052428afb77553` | Authenticated profile/recommendation routes, controllers, resume gateway/persistence, Mongoose recommendation model, and API tests. |
 | `db7bff198f01a6db44982bcad9e9b2b2bc43dcba` | Frontend-to-API system integration. Frontend UI work is not counted as backend implementation. |
 | `e760292dd986185727f3966a45bff20cf4c7dd4b` | Resume upload persistence hardening and tests. |
-| `337b922` | This session: manual-profile multipart forwarding, strict feature-map/merged-profile validation, manual-first recommendation merge, resume integration tests, and frontend response typing. |
-| `fdc36ec` | This session: Express security hardening, configurable rate limits and health checks, and fail-closed AI model readiness with tests. |
-| `47ae7ce` | This session: backend/AI Dockerfiles, internal-network Compose configuration, least-privilege Mongo setup, and safe backup/restore tooling. |
+| `8a9838d` | Manual-profile multipart forwarding, strict feature-map/merged-profile validation, manual-first recommendation merge, resume integration tests, and frontend response typing. |
+| `b6d072f` | Express security hardening, configurable rate limits and health checks, and fail-closed AI model readiness with tests. |
+| `deca5e9` | Backend/AI Dockerfiles, internal-network Compose configuration, least-privilege Mongo setup, and safe backup/restore tooling. |
 
 Commit `6c896c7` is a frontend taxonomy change and is excluded from backend completion. AI model/dataset/resume parser implementation in teammate commits is not counted as Lakshya's individual work. Git author is configured as Lakshya Jain; this work remains on `lakshya`.
 
@@ -349,7 +349,7 @@ The resume parser tests use `reportlab`; install it only in a development/test e
 
 ## Git and scope notes
 
-- Work was performed on `lakshya`; no merge, rebase, or push was done.
-- At the start of this work, local `lakshya` was four commits ahead of `origin/lakshya`; the security/readiness commit is `fdc36ec` and the deployment/recovery commit is `47ae7ce`. The report update is committed separately. No push was performed.
-- A pre-existing working-tree deletion of `BACKEND_PROGRESS_REPORT.md` was preserved and excluded from staging. It is not part of this report or the implementation.
-- The resume gateway implementation was committed previously as `337b922` (`feat(backend): complete resume processing gateway`).
+- Work remains on `lakshya`; no merge or push was performed. The unpublished local history was rewritten to remove the report-only commit `8f95f34`.
+- The rewritten branch is based on `origin/lakshya` and has not been pushed. The original seven-commit state is retained on local safety branch `safety/lakshya-pre-devintel-cleanup-20261203`.
+- The report-only commit contained no detected credentials or private student data.
+- The resume gateway implementation is recorded in commit `8a9838d` (`feat(backend): complete resume processing gateway`).

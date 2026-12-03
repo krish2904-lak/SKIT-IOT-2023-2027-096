@@ -14,7 +14,7 @@
 - Added backend and AI-service Dockerfiles, single-host Compose configuration, internal-only Mongo/FastAPI networking, a persistent Mongo volume, least-privilege app credentials, and safe Mongo backup/restore scripts.
 - Added operations, environment, API, model-artifact, and recovery documentation. FastAPI wildcard CORS remains unchanged because that service is AI-team-owned; a maintainer-ready restriction proposal is documented.
 - Upgraded the backend Mongoose dependency; production dependency audit now reports zero vulnerabilities.
-- Preserved the pre-existing unstaged deletion of `BACKEND_PROGRESS_REPORT.md`. No teammate-owned frontend configuration or ERP data was changed/fabricated.
+- Removed the report-only commit from unpublished history after review; no credentials or private student data were found in that report. A local safety branch preserves the original state. No teammate-owned frontend configuration or ERP data was changed/fabricated.
 
 ## Verification
 
@@ -50,8 +50,8 @@ Sprint 1–4 remains **99.0%** (25.75/26 task points). Overall assigned work acr
 
 ## Commits and Git state
 
-- `fdc36ec` — `feat(backend): harden service security and model readiness`
-- `47ae7ce` — `feat(ops): add local deployment and Mongo recovery tooling`
-- Report changes are committed separately on `lakshya`.
-- The branch remains local and ahead of `origin/lakshya`; no push, merge, or rebase was performed.
-- The pre-existing deletion of `BACKEND_PROGRESS_REPORT.md` remains unstaged and uncommitted.
+- `8a9838d` — `feat(backend): complete resume processing gateway`
+- `b6d072f` — `feat(backend): harden service security and model readiness`
+- `deca5e9` — `feat(ops): add local deployment and Mongo recovery tooling`
+- Report-only commit `8f95f34` was dropped from the unpublished branch; the original state is retained on local safety branch `safety/lakshya-pre-devintel-cleanup-20261203`.
+- The rewritten branch is based on `origin/lakshya` and has not been pushed.
