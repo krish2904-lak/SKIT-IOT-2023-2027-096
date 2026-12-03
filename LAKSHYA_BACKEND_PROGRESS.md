@@ -13,13 +13,13 @@
 
 The Express gateway, authenticated profile APIs, MongoDB models, FastAPI recommendation adapter, frontend API client, and resume upload route were already present on `lakshya`. The main Sprint 4 integration gaps were that the gateway did not send the saved manual profile to FastAPI, discarded the 48-feature map, and recommendation input allowed conflicting resume skills/counts to override or duplicate manual data.
 
-The prior implementation session completed those gateway changes, added request/response validation and focused tests, and updated the API, setup, and architecture documentation. This session verified a real HTTP resume workflow through Express, FastAPI, and an isolated MongoDB, including manual-skill precedence. The branch-local FastAPI contract is `POST /api/v1/resume/parse` plus `POST /api/v1/recommend?explain=true`; no branch-local `/api/v1/resume/extract` or `/api/v1/recommend/from-resume` route was found. No teammate changes were merged.
+The prior implementation session completed those gateway changes, added request/response validation and focused tests, and updated the API, setup, and architecture documentation. This session added backend security hardening, fail-closed model readiness, Docker/Compose deployment configuration, and MongoDB backup/restore tooling. It also verified live auth/profile isolation, resume upload validation, Mongo/FastAPI outage handling, backup/restore, and a small concurrent-upload sample. The branch-local FastAPI contract is `POST /api/v1/resume/parse` plus `POST /api/v1/recommend?explain=true`; no branch-local `/api/v1/resume/extract` or `/api/v1/recommend/from-resume` route was found. No teammate changes were merged.
 
 **Completion scores**
 
-- **Assigned work through the active Sprint 4:** **99.0%**, unchanged from the previous report (25.75/26 task points).
-- **All six Form-2 sprints, including future Sprint 5–6 work:** **86.6%**, unchanged from the previous report (35.5/41 task points).
-- This session increased verification evidence but did not change assigned feature implementation. ERP-backed recommendations, the approved model artifact, SHAP inference, and deployment remain unverified or blocked.
+- **Assigned work through the active Sprint 4:** **99.0%** (25.75/26 task points), unchanged.
+- **All six Form-2 sprints, including future Sprint 5–6 work:** **92.1%** (37.75/41 task points), up from **86.6%** (35.5/41) after completing and verifying independent security, operations, and deployment-configuration tasks.
+- This is task completion, not production readiness. Live model inference/SHAP, ERP integration, production hosting, and production backup scheduling remain blocked or unverified.
 
 These are Form-2 task-completion scores, not an estimate of test coverage or production readiness. See the scoring method below.
 
@@ -32,42 +32,42 @@ The 41 explicit Form-2 bullet responsibilities are equally weighted. Each task r
 - **0.50** — partial implementation or mock-only verification of a broader integration.
 - **0.00** — not implemented or blocked by an unavailable external dependency.
 
-The historical baseline below is the score before the prior session's implementation; the current score is the same task-completion score reported at the end of that prior session. This session added live verification evidence but no new task implementation, so the task-completion percentages do not increase. Per-sprint percent is earned points divided by the number of assigned bullets. The overall score includes future Sprint 5–6 tasks, so it is intentionally lower than the active-through-Sprint-4 score.
+The historical baseline is the score before the prior implementation session; the previous score was 35.5/41. This session only awards points for backend-owned work that was implemented and exercised. Partial credit remains for mocked or blocked integration tasks; no credit is awarded for the unavailable ERP or model artifacts. Per-sprint percent is earned points divided by assigned bullets. The overall score includes future Sprint 5–6 tasks and is not a production-readiness percentage.
 
-| Sprint | Assigned bullet tasks | Per-task points: historical baseline → previous report/current (Form-2 order) | Historical | Current | Current % | Summary |
+| Sprint | Assigned bullet tasks | Per-task points: historical baseline → previous report → current (Form-2 order) | Historical | Current | Current % | Summary |
 |---|---:|---|---:|---:|---:|---|
-| 1 — Architecture | 4 | `1, 1, 1, 1` → `1, 1, 1, 1` | 4.00/4 | 4.00/4 | 100% | Architecture and communication boundaries documented; updated to match deployed code. |
-| 2 — Data processing | 4 | `.75 × 4` → `1 × 4` | 3.00/4 | 4.00/4 | 100% | Profile validation and model mapping are in place; resume parser receives trusted manual/ERP inputs. |
-| 3 — Model API | 5 | `.75 × 5` → `1 × 5` | 3.75/5 | 5.00/5 | 100% | Gateway adapter and error mapping are tested; live model inference remains blocked by missing artifact/ERP. |
-| 4 — Resume integration | 13 | `.75, .75, .75, .75, .75, .5, .25, .5, .75, .5, .75, .75, .5` → `1 × 12, .75` | 8.25/13 | 12.75/13 | 98.1% | Resume upload/parser path is live-tested; recommendation/SHAP with trusted ERP remains unverified. |
-| 5 — Express/FastAPI/Mongo integration | 8 | `.75, .75, .75, .75, 0, .75, .75, .5` → same | 5.00/8 | 5.00/8 | 62.5% | Live Mongo profile/resume persistence and Express-to-FastAPI parsing verified; ERP/model/frontend browser integration remain. |
-| 6 — Testing/deployment | 7 | `.75, .5, .5, .5, .5, 0, .75` → `1, .5, .5, .75, 1, 0, 1` | 3.50/7 | 4.75/7 | 67.9% | Backend APIs, live resume flow, and selected AI tests verified; live recommendation inference and deployment remain. |
-| **Total** | **41** |  | **27.50/41** | **35.50/41** | **86.6%** | **Task implementation score unchanged this session; verification evidence strengthened.** |
+| 1 — Architecture | 4 | `1, 1, 1, 1` → same → same | 4.00/4 | 4.00/4 | 100% | Architecture and communication boundaries documented; updated to match deployed code. |
+| 2 — Data processing | 4 | `.75 × 4` → `1 × 4` → same | 3.00/4 | 4.00/4 | 100% | Profile validation and model mapping are in place; resume parser receives trusted manual/ERP inputs. |
+| 3 — Model API | 5 | `.75 × 5` → `1 × 5` → same | 3.75/5 | 5.00/5 | 100% | Gateway adapter and error mapping are tested; live model inference remains blocked by missing artifact/ERP. |
+| 4 — Resume integration | 13 | `.75, .75, .75, .75, .75, .5, .25, .5, .75, .5, .75, .75, .5` → `1 × 12, .75` → same | 8.25/13 | 12.75/13 | 98.1% | Resume upload/parser path is live-tested; recommendation/SHAP with trusted ERP remains unverified. |
+| 5 — Express/FastAPI/Mongo integration | 8 | `.75, .75, .75, .75, 0, .75, .75, .5` → same → `.75, 1, .75, .75, 0, 1, 1, .75` | 5.00/8 | 6.00/8 | 75.0% | Live service communication, database outage handling, API errors, and production configuration verified; ERP/model/browser integration remain. |
+| 6 — Testing/deployment | 7 | `.75, .5, .5, .5, .5, 0, .75` → `1, .5, .5, .75, 1, 0, 1` → `1, 1, 1, .5, 1, .5, 1` | 3.50/7 | 6.00/7 | 85.7% | Backend/AI tests, Mongo recovery drill, outage checks, deployment config, and docs completed; live inference and production deployment remain. |
+| **Total** | **41** |  | **27.50/41** | **37.75/41** | **92.1%** | **Sprint 1–4 remains 99.0%; Sprint 5–6 increased based on verified work.** |
 
-Sprint 4's 0.25-point remainder reflects unverified AI recommendation/SHAP behavior with a real resume and trusted ERP record. The current live check closes the resume parse/upload path only. For overall project readiness, the ERP integration, approved inference artifact, recommendation/SHAP flow, deployment configuration, and full service tests remain blockers or future work.
+Sprint 4's 0.25-point remainder reflects unverified AI recommendation/SHAP behavior with a real resume and trusted ERP record. The local Compose configuration and recovery scripts are implemented and tested, but no production deployment occurred. Live ERP integration and model-backed recommendation remain unavailable; the 92.1% score does not imply these blockers are resolved.
 
 ## Backend module status
 
 | Backend module | Status | Evidence | Remaining work | Priority |
 |---|---|---|---|---|
 | Architecture and folder structure | Completed | `backend/src/{config,controllers,middleware,models,routes,services}`; updated `docs/backend-architecture.md` | Keep architecture and service contracts synchronized as ERP is added. | P2 |
-| Express API routing | Partially completed | Route files under `backend/src/routes/`; live `GET /api/health` returned 200; authenticated profile and resume routes exercised over HTTP. | Direct tests for every read/detail route and health behavior during DB loss. | P1 |
-| MongoDB configuration and connectivity | Live-connected and smoke-tested | Isolated MongoDB 7 container; live profile create/read and resume metadata persistence were verified, then test DB/container removed. | Add repeatable failure/recovery and schema/index integration tests. | P1 |
+| Express API routing | Implemented and live-tested | Route files under `backend/src/routes/`; live `/api/health/live` and `/api/health` returned 200; `/api/health/ready` returned 503 when FastAPI/model was unavailable. | Automated coverage for every read/detail route. | P1 |
+| MongoDB configuration and connectivity | Implemented; isolated live-tested | MongoDB 7 app-user connection, profile/resume persistence, controlled outage (`/api/health` 503), restart/recovery, and backup/restore drill verified. | Repeat integration checks in CI and define production backup retention/offsite storage. | P1 |
 | Models and relationships | Partially completed | Mongoose models for profiles, ERP records, resumes, recommendations; profile-scoped reads. | Live persistence verification and approved ERP mapping. | P1 |
 | Database migrations | Not applicable to current implementation | Mongoose schemas/indexes are used; no migration framework/files were found. | Add versioned migration tooling only if schema evolution requires it. | P3 |
 | Registration/password hashing | Not applicable to current auth boundary | No local account/password routes; external token issuer is expected. | Integrate the approved identity provider if standalone registration is required. | P1 |
-| JWT authentication/authorization | Implemented; provider integration pending | `backend/src/middleware/authenticate.js`; bearer auth test passes. | Configure issuer/secret securely in deployment and test with real issued tokens. | P1 |
+| JWT authentication/authorization | Implemented; provider integration pending | `backend/src/middleware/authenticate.js`; live expired token returned 401, caller profile returned 200, and another subject could not read it (404). Optional `iss`/`aud` checks are configurable. | Obtain approved issuer/audience and verify against real issuer tokens. | P1 |
 | Recommendation engine/LLM/vector database | Existing model gateway implemented; model owned by AI team | Express adapter calls FastAPI; AI service owns Random Forest/SHAP/resume parsing. No vector database is part of this design. | Provision approved model artifact; do not retrain/replace without model-owner approval. | P0 |
-| Resume processing | Live integration-tested | `parseResume`, `uploadResume`; real multipart PDF upload traversed Express → FastAPI → isolated MongoDB; 48 features and manual-skill precedence verified. | Test corrupted DOCX/PDF and parser timeout against live service; model-backed recommendation still blocked. | P1 |
+| Resume processing | Live integration-tested | `parseResume`, `uploadResume`; PDF upload traversed Express → FastAPI → Mongo. Unsupported, oversized, and corrupt uploads returned 415, 413, and 422; six concurrent synthetic uploads succeeded. | Model-backed recommendation remains blocked; run representative concurrency tests against agreed workload targets. | P1 |
 | Request validation and error handling | Implemented and tested for changed paths | `validateProfileBody`, `parseResume`, `errorHandler`; validation, timeout, malformed-response tests pass. | Expand DB and all-route failure tests. | P2 |
-| Logging and monitoring | Partial | Morgan request logging and server/error logs exist. | Structured logs, metrics, tracing, alerts, and privacy review. | P2 |
-| Environment configuration | Implemented | `backend/src/config/env.js`, `backend/.env.example`; URL and timeout bounds are checked. | Populate managed production secrets and service URLs. | P1 |
+| Logging and monitoring | Partially hardened | Morgan omits URL paths/query, client IP, headers, and bodies; server errors log request ID/status/error type only. | Add metrics, tracing, alerts, retention policy, and review parser/library logs. | P2 |
+| Environment configuration | Implemented and validated | `backend/src/config/env.js`, `backend/.env.example`, `deploy/.env.example`; production requires a strong JWT secret and exact CORS origins, validates URLs and numeric limits. | Populate approved secret-manager values and issuer claims. | P1 |
 | API documentation/Swagger | Partial | Express routes documented in `docs/API_CONTRACT.md`; FastAPI provides OpenAPI docs. | Add Express OpenAPI if required by frontend/institution. | P2 |
-| Automated testing | Partial but improved | 11 backend tests and 26 selected AI/resume tests passed; most service boundaries are mocked. | Live DB/FastAPI integration, remaining Express route tests, and controlled inference tests. | P1 |
-| Docker/deployment | Not started | No Dockerfile or Compose configuration found. | Select target platform and add reproducible deployment configuration. | P2 |
-| Backup/recovery | Not started | No database backup/restore runbook or configuration found. | Implement and test backups/restores for the selected Mongo service. | P2 |
-| Performance/scalability | Not verified | No load/latency test executed. | Define workload targets and run measured load tests after deployment baseline exists. | P3 |
-| Production readiness | Blocked | ERP, model artifact, trusted token issuer, deployment, recovery, and security audit work remain. | Resolve P0/P1 dependencies and complete release acceptance checks. | P0 |
+| Automated testing | Implemented; selected tests pass | Backend suite 13/13; selected no-model AI/readiness/resume suite 27/27. | Add repeatable live integration tests and run approved-model inference suite when artifact arrives. | P1 |
+| Docker/deployment | Configuration implemented; deployment unverified | `backend/Dockerfile`, `ai-service/Dockerfile`, `compose.yaml`; Compose config validation and backend image build passed. Full AI image build was blocked by PyPI timeout; no full stack deployment claimed. | Obtain reliable package registry access, build/run full stack, and select production hosting/TLS/secrets. | P2 |
+| Backup/recovery | Implemented and isolated-drill tested | `scripts/mongodb-backup.sh`, `scripts/mongodb-restore.sh`; compressed backup restored into a new database, counts matched, overwrite was refused. | Configure encrypted off-host storage, retention, scheduled backups, and production restore rehearsal. | P2 |
+| Performance/scalability | Smoke load only | Six concurrent synthetic resume uploads all returned 201; 200.9 ms batch wall time, 29.87 requests/s, median 187.4 ms, p95 193.5 ms on this local setup. | Define target workload and run larger repeatable tests with resource utilization and error-rate thresholds. | P3 |
+| Production readiness | Blocked | Approved model, ERP, real identity issuer, production deployment/secrets, off-host recovery, and production load acceptance remain. | Resolve external dependencies and complete release acceptance checks. | P0 |
 
 ## Sprint-by-sprint audit
 
@@ -100,7 +100,7 @@ Sprint 4's 0.25-point remainder reflects unverified AI recommendation/SHAP behav
 
 ### Sprint 4 — Resume processing API integration (active sprint)
 
-**Status: Implemented and tested locally; live FastAPI verification remains.**
+**Status: Resume parsing is live-tested; model-backed recommendation/SHAP remains blocked.**
 
 | Assigned work | Before | After | Evidence / result |
 |---|---|---|---|
@@ -111,29 +111,28 @@ Sprint 4's 0.25-point remainder reflects unverified AI recommendation/SHAP behav
 | Preserve manual data and integrate resume-based recommendations | Partial | Complete | Recommendation adapter deduplicates skill/domain values case-insensitively, gives manual values first priority, adds resume-only values, and uses positive manual counts before extracted counts: [recommendation.service.js](backend/src/services/recommendation.service.js#L20). |
 | Return recommendations and SHAP explanations | Implemented, untested | Complete | Existing recommendation mapping persists model results and explanation metadata; test covers resume-backed input and SHAP mapping. |
 | Handle parser failures and protect resume privacy | Partial | Implemented and tested | Timeout/unavailability and malformed upstream responses are mapped to errors; upload tests assert no raw buffer is persisted. File bytes and 48-feature map are not stored in MongoDB. |
-| Document the contract and test the integration flow | Partial | Implemented; mock-tested | Updated [docs/API_CONTRACT.md](docs/API_CONTRACT.md), [backend/README.md](backend/README.md), and `backend/test/api.test.js`. The Express route test uses a mock FastAPI response; a live-service call remains unverified. |
+| Document the contract and test the integration flow | Partial | Implemented; mock- and live-tested | Updated [docs/API_CONTRACT.md](docs/API_CONTRACT.md), [backend/README.md](backend/README.md), and `backend/test/api.test.js`; actual parser call was verified through Express, but model-backed recommendations remain blocked. |
 
 The AI service's local parser returns `mapped_features` and `merged_profile` from `POST /api/v1/resume/parse` ([ai-service/app/main.py](ai-service/app/main.py#L257), [ai-service/app/resume/schemas.py](ai-service/app/resume/schemas.py#L25)). The current gateway validates the contract and exposes the feature map only in the upload response; parsed skills/domains/counts are the persisted data used later by recommendation generation.
 
 ### Sprint 5 — Node.js/Express–FastAPI integration (future sprint)
 
-**Status: Partially implemented (62.5%, 5/8).**
+**Status: Partially implemented (75.0%, 6/8).**
 
-- Express-to-FastAPI adapter and `AI_SERVICE_URL`/timeout configuration exist and are mock-tested.
-- Live integration exercised Express against an isolated MongoDB 7 database and the actual FastAPI resume parser: profile create/read, bearer-token rejection, PDF upload, resume metadata persistence, feature map, and recommendation rejection without ERP.
+- Express-to-FastAPI adapter, `AI_SERVICE_URL`/timeouts, production environment checks, and readiness probes are implemented. The live resume workflow exercised Express, FastAPI, and isolated MongoDB; database outage and FastAPI unavailability both caused readiness/health to return 503.
+- MongoDB profile/resume persistence, backup, restore, and non-overwrite behavior were tested on an isolated database. Frontend API calls remain in [frontend/src/api/client.ts](frontend/src/api/client.ts).
 - Frontend calls the Express API through [frontend/src/api/client.ts](frontend/src/api/client.ts); the Vite production bundle builds. Full TypeScript project build fails because Node types are excluded by the app tsconfig; `@types/node` is already declared.
 - No approved ERP API/credentials are configured. `POST /api/profile/erp` deliberately returns `503 SERVICE_UNAVAILABLE`; no ERP data was fabricated.
-- Common response/error middleware and service URL environment configuration are implemented.
+- Common response/error middleware, service URL configuration, rate limiting, and privacy-preserving request logging are implemented. Recommendation model inference is still blocked by missing approved artifacts.
 
 ### Sprint 6 — Backend testing and deployment (future sprint)
 
-**Status: Partially implemented (67.9%, 4.75/7).**
+**Status: Partially implemented (85.7%, 6/7).**
 
-- Backend route/service tests passed in this session (11/11).
-- Selected AI preprocessing, resume parsing/extraction, and mapping tests passed (26/26).
-- Live MongoDB profile/resume operations and the FastAPI resume parser were verified; live recommendation inference/SHAP, deployment, backup/restore, performance/load, and full frontend-to-backend browser tests were not run.
-- No Dockerfile or Compose configuration was found.
-- API/setup/architecture documentation was updated. Deployment-specific instructions still depend on service credentials, model artifact, and ERP contract.
+- Backend tests passed (13/13); selected AI readiness/preprocessing/resume/schema tests passed (27/27).
+- Live checks covered auth/profile isolation, resume content/type/size validation, FastAPI/Mongo outages, recovery, and six concurrent synthetic resume uploads. Recommendation inference/SHAP remains unverified because the approved model and ERP data are unavailable.
+- Backup/restore succeeded in an isolated Mongo database. Compose configuration and the backend image build passed; the AI image build was blocked by a PyPI network timeout, so no complete deployment is claimed.
+- Backend setup, API, operations, backup/recovery, model-artifact, and security notes are documented. Production hosting and external credentials remain future work.
 
 ## API endpoint audit
 
@@ -143,7 +142,9 @@ All student routes below require a valid external bearer token; health is public
 
 | Method and route | Purpose | Status / test status | Frontend integration | Notes |
 |---|---|---|---|---|
-| `GET /api/health` | Liveness and Mongo readiness | Live-tested: `200` with isolated MongoDB | Used by backend operations, not a student screen | Requires MongoDB readiness. |
+| `GET /api/health/live` | Express process liveness | Live-tested: `200` | Used by backend operations, not a student screen | Public; does not check dependencies. |
+| `GET /api/health` | MongoDB connectivity | Live-tested: `200` normally, `503` during controlled Mongo outage | Used by backend operations, not a student screen | Public; Mongo-only readiness check. |
+| `GET /api/health/ready` | MongoDB plus AI model readiness | Live-tested: `503` with missing model and with FastAPI stopped | Used by deployment probes | Public; returns 200 only when both dependencies are ready. |
 | `GET /api/profile` | Return caller profile, linked ERP and resume metadata | Live-tested: authenticated retrieval returned saved profile/resume data | Integrated through `studentApi` | Reads only records scoped to the caller. |
 | `PUT /api/profile` | Create/update editable profile | Implemented; validation/provenance tests pass | Integrated | Browser cannot set trusted ERP/resume provenance. |
 | `POST /api/profile/erp` | Request ERP refresh | Implemented as blocked response | Integrated as API surface | Always returns `503` until an approved connector exists. |
@@ -162,12 +163,12 @@ The route declarations are in [backend/src/routes/profile.routes.js](backend/src
 | Method and route | Purpose | Branch-local status | Gateway use / test status |
 |---|---|---|---|
 | `GET /health` | AI service liveness | Live-tested: returned `{"status":"ok","service":"ai-service"}` | Not used by gateway. |
-| `GET /api/v1/model-info` | Model metadata/status | Implemented | Not used by gateway. |
+| `GET /api/v1/model-info` | Model metadata/status | Implemented; live `503 MODEL_NOT_READY` without artifact set | Not used by gateway. |
 | `GET /api/v1/tech-stacks` | Stack catalog | Implemented | Not used by gateway. |
-| `POST /api/v1/recommend` | Top-K recommendations; `?explain=true` adds SHAP | Implemented | Gateway calls the explain variant; backend mock tests pass. Live inference not run. |
-| `POST /api/v1/recommend/explain` | Recommendation alias with explanations | Implemented | Not called by gateway. |
-| `POST /api/v1/explain` | Dedicated explanation | Implemented | Not called by gateway. |
-| `GET /api/v1/explain/global-importance` | Global feature importance | Implemented | Not called by gateway. |
+| `POST /api/v1/recommend` | Top-K recommendations; `?explain=true` adds SHAP | Implemented; currently blocked | Gateway calls the explain variant; missing artifacts return `503 MODEL_NOT_READY`. No live inference. |
+| `POST /api/v1/recommend/explain` | Recommendation alias with explanations | Implemented; model-readiness gated | Not called by gateway. |
+| `POST /api/v1/explain` | Dedicated explanation | Implemented; model-readiness gated | Not called by gateway; readiness test verifies 503 without artifacts. |
+| `GET /api/v1/explain/global-importance` | Global feature importance | Implemented; model-readiness gated | Not called by gateway; readiness test verifies 503 without artifacts. |
 | `POST /api/v1/resume/parse` | PDF/DOCX extraction, manual merge, 48-feature mapping | Live-tested through the Express gateway | Actual resume parser returned 48 finite normalized features; manual Python beginner value won over resume-extracted Python; test PDF and extracted resume data were synthetic. |
 
 The requested `/api/v1/resume/extract` and `/api/v1/recommend/from-resume` paths are **not present on `lakshya`**. `origin/main` has a teammate commit `d6783d1` with additional resume routes/pipeline, but it was not copied, merged, or attributed to Lakshya. The current implementation composes the branch-local `/resume/parse` and `/recommend` contracts.
@@ -191,13 +192,15 @@ The following are Lakshya-authored commits shown in Git history. Contributions b
 | `db7bff198f01a6db44982bcad9e9b2b2bc43dcba` | Frontend-to-API system integration. Frontend UI work is not counted as backend implementation. |
 | `e760292dd986185727f3966a45bff20cf4c7dd4b` | Resume upload persistence hardening and tests. |
 | `337b922` | This session: manual-profile multipart forwarding, strict feature-map/merged-profile validation, manual-first recommendation merge, resume integration tests, and frontend response typing. |
+| `fdc36ec` | This session: Express security hardening, configurable rate limits and health checks, and fail-closed AI model readiness with tests. |
+| `47ae7ce` | This session: backend/AI Dockerfiles, internal-network Compose configuration, least-privilege Mongo setup, and safe backup/restore tooling. |
 
-Commit `6c896c7` is a frontend taxonomy change and is excluded from backend completion. AI model/dataset/resume parser implementation in teammate commits is not counted as Lakshya's individual work. Git author configured as Lakshya Jain; no commits were made to another branch.
+Commit `6c896c7` is a frontend taxonomy change and is excluded from backend completion. AI model/dataset/resume parser implementation in teammate commits is not counted as Lakshya's individual work. Git author is configured as Lakshya Jain; this work remains on `lakshya`.
 
 ### Repository evidence and attribution caveats
 
 - `REPO_CONTEXT.md` describes a different teammate role; the Form-2 responsibilities supplied for Lakshya and Lakshya-authored Git changes were used for this individual audit.
-- Root `README.md` and `PROGRESS.md` contain team-level sprint/model claims. Their historical “95 passing tests” statement was not independently confirmed as a full-suite result in this session; the executed results are the 11 backend tests and 26 selected AI/resume tests listed below.
+- Root `README.md` and `PROGRESS.md` contain team-level sprint/model claims. Their historical “95 passing tests” statement was not independently confirmed as a full-suite result in this session; the executed results are the 13 backend tests and 27 selected AI/resume tests listed below.
 - `backend/scripts/seed.js` provisions synthetic development data. It is not a trusted ERP connector or evidence of live institutional data.
 - Existing `weekly_reports/` content is team Form-3 PDF reporting through October 2026. This session added a Lakshya-specific weekly report without replacing or deleting those files.
 - The fetched `origin/main` includes teammate AI/resume work, notably commit `d6783d1`; it is not part of local `lakshya` and was neither merged nor attributed to Lakshya.
@@ -206,38 +209,44 @@ Commit `6c896c7` is a frontend taxonomy change and is excluded from backend comp
 
 | Command | Result | Scope and caveats |
 |---|---|---|
-| `npm test --prefix backend` | **11 passed, 0 failed, 0 skipped** | Node suite; upstream FastAPI and Mongoose route dependencies are mocked. |
-| `PYTHONPATH=ai-service python -m pytest -q tests/test_resume_extraction_and_mapping.py tests/test_preprocessing.py tests/test_dataset_schema.py tests/test_resume_parser.py` | **26 passed** | Selected AI/resume/schema tests. Test-only `reportlab` was installed in a temporary venv because it is not declared in the repository requirements. |
-| Live isolated-stack workflow | **Passed** | Temporary MongoDB 7 on port 27018, actual Express server on 5000 and FastAPI with lifespan disabled on 8000. Verified FastAPI/Express health, unauthenticated 401, authenticated profile create/read, actual PDF upload and parser response, 48 finite normalized values, manual Python beginner precedence (`skill_python=0.3333`) over extracted Python, and Mongo persisted metadata without raw bytes or mapped features. Temporary test records/database were removed with the container. |
-| Live recommendation request | **Correctly blocked: 422** | Test profile had no trusted ERP record. The trained model was not invoked. |
+| `npm test --prefix backend` | **13 passed, 0 failed, 0 skipped** | Node suite; FastAPI/Mongo service boundaries are mocked. Includes auth, profile scoping, rate-limit, unavailable/timeout/invalid response checks. |
+| `PYTHONPATH=ai-service /tmp/f096-audit-venv/bin/python -m pytest -q tests/test_model_readiness.py tests/test_resume_extraction_and_mapping.py tests/test_preprocessing.py tests/test_dataset_schema.py tests/test_resume_parser.py` | **27 passed, 0 failed, 0 skipped** | Selected AI/readiness/resume/schema tests. One Starlette/httpx deprecation warning. The full model-inference suite was not run without the approved artifact. |
+| `PYTHONPATH=ai-service /tmp/f096-audit-venv/bin/python -m pytest -q tests/test_api_integration_qa.py tests/test_explainability_qa.py tests/test_model_inference_qa.py tests/test_preprocessing_qa.py tests/test_roadmap_qa.py` | **23 passed, 0 failed, 0 skipped** | Existing QA contract checks use mock predictors and synthetic fixtures; not live inference. |
+| Live Express/FastAPI/Mongo checks | **Passed where available** | Express `/api/health/live` and `/api/health` returned 200; readiness returned 503 for absent model artifacts. FastAPI `/health` returned 200, `/ready`, model-info, and recommendation returned 503. Default lifespan logged missing artifacts and did not invoke training. |
+| Live authentication and upload validation | **Passed** | Synthetic profile create/read 200; another subject read 404; expired token 401; unsupported, oversized, and corrupt upload responses 415, 413, and 422. Six concurrent synthetic PDF uploads returned 201; associated records were removed afterward. |
+| Controlled upload load sample | **6/6 successful** | Six concurrent synthetic PDF uploads: 200.9 ms batch wall time, 29.87 requests/s, median 187.4 ms, p95 193.5 ms. One small local run; not a capacity/SLA claim. |
+| Dependency outage checks | **Passed** | Stopping FastAPI made Express readiness return 503; stopping isolated Mongo made Express database health return 503. Mongo restarted healthy and Express health returned 200. |
+| MongoDB backup/restore drill | **Passed** | One synthetic document was dumped, restored into a new `f096_restore_*` database and count-verified; a second restore to the existing target was refused. No production data was involved. |
+| Compose and static validation | **Passed** | `docker compose config --quiet`, shell syntax checks, Node/Python syntax checks, and `git diff --check`. Backend image build passed; AI image build was blocked by PyPI timeout. |
+| `npm audit --prefix backend --omit=dev` | **0 vulnerabilities** | Production dependencies after Mongoose upgrade; this does not represent a full repository audit. |
+| Live recommendation / SHAP / ERP | **Not verified / blocked** | No approved model artifact or ERP connector/record. Recommendation remains safely blocked; no retraining or fabricated ERP data. |
+| `npm run build --prefix frontend` | **Failed before Vite build** | Existing teammate-owned `frontend/tsconfig.app.json` excludes Node types; no frontend config was changed. |
 | `cd frontend && ./node_modules/.bin/vite build` | **Passed** | Vite application bundle built successfully. |
 | Focused TypeScript check of `frontend/src/api/client.ts` | **Passed** | Isolated check of the changed API client type. |
-| `npm run build --prefix frontend` | **Failed before Vite build** | `@types/node` is installed/declared, but `frontend/tsconfig.app.json` includes only `"vite/client"` in `compilerOptions.types`, causing `TS2591` for `node:assert/strict` and `node:test`. No teammate-owned frontend config was changed. |
-| `git diff --check` | **Passed** | No whitespace errors. |
 
-Automated tests: **37 passed, 0 failed, 0 skipped** across the 11 backend tests and 26 selected AI/resume tests. Live checks were a separate manual integration run (not added to automated test counts). A live recommendation/SHAP test was intentionally not run: `model/saved_models/rf_tech_stack_model.joblib` is absent, and [TechStackPredictor._load_artifacts](model/recommendation/predictor.py#L49) auto-trains if it is missing. FastAPI was run with lifespan disabled for resume parsing so model warm-up could not trigger training. No live ERP or external identity provider was contacted.
+Automated tests: **63 passed, 0 failed, 0 skipped** across the 13 backend tests, 27 selected AI/readiness/resume tests, and 23 mock-based QA contract tests. Manual live probes are reported separately. Recommendation/SHAP inference was not attempted because the approved artifact is missing; the new FastAPI readiness guard prevented startup/inference from auto-training. No live ERP or external identity provider was contacted.
 
 ## Technical blockers and production readiness
 
 1. **Model artifact not provisioned:** repository searches across local refs and fetched `origin/{lakshya,main,nishant}` found no serialized artifact; `git lfs ls-files` is empty and no `.gitattributes` is present. `model/saved_models/` contains only `.gitkeep`, `evaluation_metrics.json`, and `model_metadata.json`. The metadata records `RandomForestClassifier`, version `1.0.0-rf`, 48 features, 7 classes, and a 2026-10-22 training timestamp; these metrics/metadata do not contain a runnable model.
 2. **ERP connector absent:** recommendations require an already-linked trusted ERP record. `POST /api/profile/erp` returns `503`; no data or connector was fabricated.
-3. **Live recommendation/SHAP not verified:** the recommendation endpoint correctly returned 422 because the test profile had no trusted ERP snapshot. We did not call FastAPI recommendation or SHAP endpoints, avoiding the predictor's automatic-training behavior when artifacts are missing.
+3. **Live recommendation/SHAP not verified:** Express recommendation returned 422 for a profile without a trusted ERP snapshot. Direct FastAPI model-info/recommendation checks returned 503 `MODEL_NOT_READY`; the readiness guard prevented model loading/training and no inference or SHAP calculation occurred.
 4. **Frontend typecheck issue:** `@types/node` is already declared in the frontend dev dependencies, but [frontend/tsconfig.app.json](frontend/tsconfig.app.json) sets `types` to only `["vite/client"]`, excluding Node modules referenced by `taxonomy.test.ts`. The smallest fix is adding `"node"` to that `types` list; this is a teammate-owned frontend config, so it was not modified without approval.
-5. **Deployment controls absent:** no Docker/Compose file, backup/restore runbook, load test, or production observability setup was found.
-6. **Security/package maintenance:** `npm ci` reported high-severity audit findings in existing lockfiles. No automatic audit fix was run; review and remediate deliberately in a separate dependency-security task.
+5. **Production deployment not verified:** Compose and container files exist and validate, but the AI image build hit PyPI network timeouts and the full stack was not deployed. TLS, managed secrets, production hosting, observability, off-host/scheduled backup, and larger load targets remain.
+6. **AI-service CORS approval:** FastAPI wildcard CORS with credentials remains in AI-owned [ai-service/app/main.py](ai-service/app/main.py#L79). FastAPI is private in Compose; ask its maintainer to configure exact allowed origins before exposing it directly.
 
-**Readiness:** the local resume path is live-verified against FastAPI and MongoDB. Full recommendation/SHAP and production readiness are **not established** until the approved model artifact, ERP/identity integration, and deployment/recovery dependencies are resolved.
+**Readiness:** the local resume path, failure behavior, and recovery tooling are verified on isolated services. Full recommendation/SHAP and production readiness are **not established** until the approved model artifact, ERP/identity integration, and production deployment/recovery dependencies are resolved.
 
 ### Security and operations review
 
-- **Authentication:** Express enforces HS256, minimum 32-byte shared secret, 15-minute token age, and bounded non-empty `sub`; authenticated profile/resume flows and missing-token denial were exercised. `iss`/`aud` checks cannot be added safely until the external identity issuer's approved values are supplied.
-- **Authorization:** profile and ERP lookups use the authenticated subject/profile relationship. The live test used a unique synthetic subject and removed its test records.
-- **CORS:** Express uses the configured origin allowlist (`CORS_ORIGINS`). Production must set the exact approved frontend origins. FastAPI currently has wildcard CORS with credentials enabled in AI-owned [ai-service/app/main.py](ai-service/app/main.py#L50); keep that service private/internal and ask the AI-service owner to restrict CORS before exposing it directly.
-- **Uploads:** one in-memory file, 5 MiB limit, PDF/DOCX MIME allowlist, extension/MIME match and parser validation. Raw bytes are not retained. Corrupt-file behavior is covered in parser unit tests, but not in the live gateway test.
-- **Timeouts and errors:** FastAPI client timeout is configured (10 seconds by default); MongoDB server selection has a 5-second bound. Upstream timeouts/invalid responses map to service/gateway errors. DB connection failure/recovery behavior was not fault-injected.
-- **Logging:** Express request logging does not log request bodies; application errors avoid returning stack traces/secrets. Review access-log retention and production log redaction before launch.
-- **Readiness:** `/api/health` reports Mongo readiness; it does not assert FastAPI/model readiness. AI `/health` is separate and currently reports service liveness only.
-- **Package security:** install audit output reported high-severity findings in existing dependency trees. No automatic package updates were applied; review exact advisories and compatible fixes with maintainers.
+- **Authentication:** Express enforces HS256, minimum 32-byte secret, 15-minute token age, and bounded non-empty `sub`; optional issuer/audience checks are configurable. A live synthetic expired token returned 401; no real token issuer was contacted.
+- **Authorization:** profile queries are scoped to authenticated subjects. A synthetic second subject received 404 for another user's profile; test records were removed.
+- **CORS:** Express uses exact configured origins; a live preflight allowed the configured origin and omitted `Access-Control-Allow-Origin` for an untrusted origin. FastAPI currently has wildcard CORS with credentials enabled in AI-owned [ai-service/app/main.py](ai-service/app/main.py#L79); keep that service private/internal and ask the AI-service owner to restrict CORS before exposing it directly.
+- **Uploads:** one in-memory file, 5 MiB limit, PDF/DOCX allowlist and parser validation. Live unsupported/oversized/corrupt requests were rejected; successful raw bytes are not persisted.
+- **Timeouts and errors:** configured FastAPI timeouts and Mongo server-selection bounds; mocks cover timeout, unavailable service, and malformed responses. Live FastAPI and Mongo outages returned 503 and Mongo recovered after restart.
+- **Logging:** Express omits request URLs, query strings, IPs, headers, and bodies from request logs; server errors log request ID/status/error type only. Review retention and third-party parser logs before production.
+- **Readiness:** `/api/health/live` is process liveness, `/api/health` checks Mongo, and `/api/health/ready` checks Mongo plus FastAPI `/ready`. Live responses were 200/200/503 with missing model artifacts.
+- **Package security:** `npm audit --prefix backend --omit=dev` reports zero production dependency vulnerabilities after the Mongoose update; dev and whole-repository dependencies were not certified.
 
 ### Model artifact request for the AI model developer
 
@@ -265,50 +274,52 @@ No live ERP calls or records were used. The live MongoDB tests used only synthet
 
 | Priority / task | Why required | Files / components | Dependencies | Estimate | Expected outcome and acceptance criteria |
 |---|---|---|---|---:|---|
-| **P0 — Provision approved Random Forest artifact** | Live recommendation calls currently cannot be verified without risking automatic training. | `model/saved_models/`; model deployment configuration | AI/model owner supplies approved compatible model, preprocessor, metadata | 0.5–1 day | Service loads the approved artifacts without training; `/health` and `/api/v1/model-info` are ready; one recommendation smoke test runs against a controlled profile. |
+| **P0 — Provision approved Random Forest artifact** | Model endpoints now fail closed with 503; live inference/SHAP remains unavailable. | `model/saved_models/`; model deployment configuration | AI/model owner supplies approved compatible model, preprocessor, metadata | 0.5–1 day after delivery | Startup loads the approved artifacts without training; `/ready` and `/api/v1/model-info` are ready; controlled recommendation and SHAP smoke tests pass. |
 | **P0 — Obtain trusted ERP integration contract** | Recommendation generation requires authoritative academic data; current refresh endpoint returns `503`. | `backend/src/controllers/profile.controller.js`, `backend/src/routes/profile.routes.js`, `backend/src/models/ERPRecord.js`; add ERP adapter only after contract approval | Institution API/schema, credentials, field mappings, consent/security approval | 2–4 days after access | Authenticated sync stores only validated records scoped to a profile; source and sync status are auditable; errors never create synthetic ERP data; recommendation flow uses the newly linked record. |
-| **P1 — Expand MongoDB failure/recovery tests** | Profile/resume create/read succeeded on isolated MongoDB, but failure/recovery, index and ownership cases remain untested against Mongo. | `backend/src/config/database.js`, `backend/src/models/`, `backend/test/` | Disposable test MongoDB | 0.5–1 day | Repeatable tests cover connection loss, persistence constraints, profile ownership and safe DB error responses. |
-| **P1 — Make live resume integration repeatable** | One full local Express-to-FastAPI resume flow passed manually; that test is not a committed automated integration test. | Add an opt-in test under `backend/test/` only if maintainers approve test-service conventions | Test MongoDB, FastAPI resume dependencies; no model artifact required | 0.5 day | An explicitly enabled local integration test verifies multipart forwarding, 48 finite normalized values, manual precedence, and no raw bytes/feature map persisted. |
+| **P1 — Automate MongoDB failure/recovery probes** | Live isolated outage/recovery and backup restore passed, but these checks are not repeatable in CI. | `backend/src/config/database.js`, `backend/src/models/`, `backend/test/` | Disposable test MongoDB and agreed test lifecycle | 0.5–1 day | Repeatable tests cover connection loss, persistence constraints, ownership, readiness, and safe DB error responses. |
+| **P1 — Make live resume integration repeatable** | A real local Express-to-FastAPI resume flow and six-upload sample passed, but they are manual and not committed as opt-in integration tests. | Add an opt-in test under `backend/test/` only if maintainers approve test-service conventions | Test MongoDB and FastAPI resume dependencies; no model artifact required | 0.5 day | Test verifies multipart forwarding, 48 finite normalized values, manual precedence, validation failures, and no raw bytes/feature map persisted. |
 | **P1 — Repair frontend full typecheck** | `npm run build` fails because Node types are excluded by TypeScript configuration (not absent from dependencies). | `frontend/tsconfig.app.json` | Frontend maintainer approval; teammate-owned file | 0.1 day | Add `"node"` to `compilerOptions.types`, then `npm run build` completes TypeScript and Vite stages. |
-| **P2 — Complete deployment, monitoring, and recovery** | No container deployment, backup/restore, operational metrics, or load test is present. | Add deployment configuration and runbooks after target platform is selected; backend startup/health config | Hosting platform, secrets management, database backup target, traffic expectations | 2–4 days | Reproducible deployment, managed secrets, health/readiness probes, tested backup restore, structured operational metrics, and documented load-test baseline. |
+| **P2 — Complete production deployment and operations** | Compose and backup/restore are configured and locally validated, but the AI image build was blocked and no production environment or scale target is approved. | `compose.yaml`, Dockerfiles, `docs/backend-operations.md`, `scripts/` | Hosting target, package-registry access, secret manager, TLS/reverse proxy, model artifact, operational targets | 2–4 days after dependencies | Full stack builds and runs; probes pass with approved model; scheduled encrypted backups restore to a new database; metrics and a measured workload baseline meet agreed thresholds. |
 | **P3 — Confirm project-requirements feature scope** | Current recommendation input does not represent a student's project requirements. | API contract, recommendation request schema/adapter, model input only if approved | Product/mentor decision and compatible model feature contract | 1–3 days after decision | Either document student-only ranking as final scope or add a versioned, validated requirement input supported by the model; tests prove no unsupported field is silently ignored. |
 
 ## Technologies and working functionality
 
 - **Node.js/Express:** browser-facing REST API, validation, authentication middleware, error responses, and FastAPI gateway.
-- **MongoDB/Mongoose:** profile, linked ERP snapshot, resume metadata, and recommendation persistence; isolated profile/resume create/read operations were live-tested, while production database and failure recovery remain unverified.
+- **MongoDB/Mongoose:** profile, linked ERP snapshot, resume metadata, and recommendation persistence; isolated CRUD, outage/recovery, backup, restore, and overwrite refusal were verified. Production backup scheduling/offsite storage remain.
 - **FastAPI / scikit-learn Random Forest:** existing model service reused for ranking. Model ownership/training is outside Lakshya's backend contribution.
 - **SHAP:** model explanation fields are passed through and mapped for frontend responses; no SHAP code was added in this session.
 - **React/Vite frontend:** consumes the Express API; production bundle succeeds.
-- **Current verified workflow:** authenticated profile creation/retrieval → actual in-memory PDF upload → Express multipart proxy → FastAPI parser/manual merge → validated 48-feature result → Mongo resume metadata persistence/linking. The recommendation adapter and SHAP response mapping remain separately covered by mocked tests; model inference was not live-tested.
+- **Current verified workflow:** authenticated profile creation/retrieval → in-memory PDF upload → Express multipart proxy → FastAPI parser/manual merge → validated 48-feature result → Mongo resume metadata persistence/linking. Recommendation adapter/SHAP mapping have mock coverage; live model inference remains blocked.
 
 ## Mentor presentation summary
 
 **Role:** Backend Development and System Integration.
 
-**Completed:** Express architecture and APIs, externally issued JWT validation, student profile/ERP/resume/recommendation data models, recommendation service adapter, API error handling, frontend API integration, and the Sprint 4 resume gateway. The previous implementation session added secure manual-profile forwarding, 48-feature response validation, and manual-first recommendation merging. This session verified profile CRUD, authentication rejection, health, and a real Express-to-FastAPI-to-Mongo resume upload in isolated services.
+**Completed:** Express APIs, JWT validation, profile isolation, MongoDB persistence, FastAPI gateway, and resume upload. This session added API/upload rate limits, production configuration guards, privacy-preserving logs, liveness/readiness checks, fail-closed model readiness, container configuration, and Mongo backup/restore scripts. Live synthetic checks verified expiry/isolation, invalid upload rejection, service outage responses, backup recovery, and six concurrent resume uploads.
 
 **Challenge and resolution:** Resume parsing could extract skills but the gateway did not send saved student data or validate/use the mapped feature response. The gateway now builds the parser input only from the authenticated profile and a profile-scoped ERP record, returns the validated feature map transiently, and keeps raw bytes/maps out of MongoDB. Manual skill/domain/count values take precedence during recommendations.
 
-**Remaining:** approved ERP contract, model artifact provisioning, live recommendation/SHAP inference, frontend TypeScript config approval, and deployment/recovery configuration. Current active Sprint 4 score: 99%; all-sprint Form-2 score: 86.6%. Sprint 5–6 work remains dependent on external services and deployment decisions.
+**Remaining:** approved model artifacts, ERP contract/access, real identity-provider claims, full AI image build and production hosting, off-host backup scheduling, larger load testing, and frontend TypeScript config approval. Sprint 1–4 remains 99.0%; the six-sprint task score is 92.1%, not a production-readiness score.
 
 ### Two-minute Hinglish explanation
 
-“Mera role F-096 project mein Backend Development aur System Integration ka hai. Maine Node.js aur Express par backend architecture, authenticated APIs, MongoDB ke data models, aur FastAPI recommendation service ke saath integration par kaam kiya. Backend frontend ke liye central gateway hai: yeh token validate karta hai, student profile aur trusted ERP record load karta hai, phir AI service ko required data bhejta hai.
+“Mera role F-096 project mein Backend Development aur System Integration ka hai. Node.js aur Express backend frontend ke liye gateway hai: yeh externally issued JWT validate karta hai, student records ko token subject ke saath scope karta hai, MongoDB mein profile aur recommendation metadata rakhta hai, aur resume/model requests FastAPI ko forward karta hai.
 
-Is session mein maine Sprint 4 resume integration complete ki. Ab resume upload ke waqt backend sirf authenticated student ka saved profile aur linked trusted ERP data FastAPI ko `manual_profile` ke roop mein bhejta hai. PDF aur DOCX files memory mein process hoti hain; raw resume bytes permanently save nahi hote. Backend AI response mein 48 mapped features validate karta hai, lekin unhe database mein store nahi karta. Recommendation ke time manual skills aur domains ko priority milti hai, aur resume se sirf missing information add hoti hai. SHAP explanation aur recommendation response frontend-compatible format mein return hote hain.
+Is session mein maine backend security aur operations harden kiye: API aur resume rate limits, production environment validation, privacy-preserving request logs, liveness/readiness checks, aur missing model artifacts par fail-closed behavior. Resume files memory mein process hoti hain; raw bytes aur 48-feature map persist nahi hote. Gateway PDF/DOCX type aur 5 MiB limit enforce karta hai, parsed feature map validate karta hai, aur manual student information ko resume extraction se priority deta hai.
 
-Backend suite mein 11 tests aur selected AI/resume suite mein 26 tests pass hue. Maine isolated MongoDB aur actual FastAPI parser ke saath resume-upload path live test kiya; 48 features aur manual Python skill precedence verify hui. Lekin ERP connector aur approved model artifact available nahi the, isliye live recommendation aur SHAP test nahi kiya. ERP integration, model artifact, aur deployment/testing abhi remaining work hain. Form-2 ke active Sprint 4 tak meri completion 99% hai, aur future Sprint 5–6 mila kar 86.6% hai.”
+13 backend tests, 27 AI readiness/resume tests, aur 23 mock-based QA tests pass hue. Isolated MongoDB backup/restore test successful tha. Live checks mein expired token 401, doosre user ka profile 404, invalid uploads rejected, Mongo/FastAPI outage par 503, aur chhe concurrent synthetic uploads successful rahe. Yeh chhota local load sample production capacity ka claim nahi hai.
+
+Approved Random Forest artifacts aur trusted ERP connector abhi available nahi hain. Isliye recommendation inference aur SHAP ko live test nahi kiya; readiness safely 503 deti hai aur startup retraining nahi karta. Production deployment, scheduled off-site backup, real identity-provider configuration, aur frontend TypeScript config approval bhi pending hain. Active Sprint 4 tak task completion 99% hai; sabhi six sprints ka task score 92.1% hai, production readiness nahi.”
 
 ## Local execution commands
 
 Set `MONGODB_URI`, a valid external-issuer `JWT_SECRET` (minimum 32 UTF-8 bytes), and `AI_SERVICE_URL` in the local, untracked `backend/.env`; never commit that file.
 
 ```bash
-# Terminal 1 — resume-parser-only check while the model artifact is missing (from repository root)
-# Disables lifespan warm-up; do not call recommendation endpoints without an approved model.
+# Terminal 1 — start FastAPI (from repository root)
+# With model artifacts absent, parsing remains available while readiness/inference return 503.
 python -m pip install -r requirements.txt
-python -m uvicorn --app-dir ai-service app.main:app --lifespan off --host 127.0.0.1 --port 8000
+python -m uvicorn --app-dir ai-service app.main:app --host 127.0.0.1 --port 8000
 
 # Terminal 2 — Express (from backend/)
 npm ci
@@ -319,17 +330,26 @@ npm test --prefix backend
 
 # Safe selected AI/resume tests (from repository root)
 PYTHONPATH=ai-service python -m pytest -q \
+  tests/test_model_readiness.py \
   tests/test_resume_extraction_and_mapping.py \
   tests/test_preprocessing.py \
   tests/test_dataset_schema.py \
   tests/test_resume_parser.py
+
+# Existing mock-based contract QA tests
+PYTHONPATH=ai-service python -m pytest -q \
+  tests/test_api_integration_qa.py \
+  tests/test_explainability_qa.py \
+  tests/test_model_inference_qa.py \
+  tests/test_preprocessing_qa.py \
+  tests/test_roadmap_qa.py
 ```
 
-The selected resume parser test imports `reportlab`, which is not listed in the repository's requirements files; install it in a development/test environment if it is missing. Normal FastAPI lifespan warm-up calls the predictor and can trigger training when the model artifact is absent. Use the `--lifespan off` command only for resume-parser checks; do not call recommendation or SHAP endpoints until the approved serialized model artifact is provisioned.
+The resume parser tests use `reportlab`; install it only in a development/test environment if it is missing. FastAPI startup checks for approved model artifacts and does not invoke training when they are absent. Inference and SHAP return `503 MODEL_NOT_READY` until the model owner provides the approved matching artifacts.
 
 ## Git and scope notes
 
 - Work was performed on `lakshya`; no merge, rebase, or push was done.
-- At the start of this verification session, local `lakshya` was three commits ahead of `origin/lakshya`; no push was performed.
+- At the start of this work, local `lakshya` was four commits ahead of `origin/lakshya`; the security/readiness commit is `fdc36ec` and the deployment/recovery commit is `47ae7ce`. The report update is committed separately. No push was performed.
 - A pre-existing working-tree deletion of `BACKEND_PROGRESS_REPORT.md` was preserved and excluded from staging. It is not part of this report or the implementation.
-- The resume gateway implementation was committed previously as `337b922` (`feat(backend): complete resume processing gateway`). This session's changes are verification/report updates only; no application source code changed.
+- The resume gateway implementation was committed previously as `337b922` (`feat(backend): complete resume processing gateway`).
