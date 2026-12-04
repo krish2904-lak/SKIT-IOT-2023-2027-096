@@ -1,10 +1,10 @@
 # Quality Assurance & Testing Framework Specification
 
-**Author & QA Lead:** Saloni Jain (Data & Testing)  
+**Author & QA Lead:** Saloni Jain (Data, Testing & Deployment)  
 **Project ID:** SKIT/DS/2023-2027/CSE-F-096  
 **Mentor:** Dr. Archika Jain  
-**Current Date:** November 13, 2026  
-**Version:** 1.4.0 — Sprint 4 Week 10 Validation Pass  
+**Current Date:** December 4, 2026  
+**Version:** 1.5.0 — Sprint 4 Week 12 Testing & Deployment Readiness Pass  
 
 ---
 
@@ -20,6 +20,7 @@ This document specifies the Quality Assurance (QA) and testing framework develop
 7. **Resume Ingestion & Buffer Isolation QA**: Zero-disk persistence, file format boundaries, corrupted stream rejection, and PII safety invariants.
 8. **Resume Feature Mapping & Conflict Resolution QA**: Canonical taxonomy mapping into 48-dimensional float vectors, "Manual Wins" precedence rules, and verified ERP score preservation.
 9. **Model Evaluation & Empirical Benchmark QA**: Invariant auditing for 5-fold cross-validation metrics, multi-class confusion matrix, Gini feature importance rankings, TreeSHAP signed attributions, and sub-50ms inference latency SLA compliance.
+10. **Deployment Readiness & Container Configuration QA**: Dependency parity verification (`ai-service/requirements.txt` vs `requirements.txt`), `.env.example` secret hygiene, Dockerfile & Nginx SPA/proxy directives, `docker-compose.yml` healthcheck topology, and GitHub Actions CI pipeline verification, alongside Node.js backend HTTP/middleware tests (`backend/tests/health.test.js`).
 
 ---
 
@@ -40,10 +41,13 @@ This document specifies the Quality Assurance (QA) and testing framework develop
 │ test_resume_qa.py        │ Ingestion & Safety  │ 5 / 5        │
 │ test_resume_mapping_qa.py│ Mapping & Precedence│ 5 / 5        │
 │ test_model_evaluation_qa.py│ Evaluation & Benchmarks│ 6 / 6    │
+│ test_deployment_qa.py    │ Deployment & CI/CD  │ 5 / 5        │
 ├──────────────────────────┼─────────────────────┼──────────────┤
-│ TOTAL                    │ Full Pipeline QA    │ 43 / 43      │
+│ TOTAL (Python QA Runner) │ Full Pipeline QA    │ 48 / 48      │
 └──────────────────────────┴─────────────────────┴──────────────┘
 ```
+
+In addition, the Node.js Backend Gateway includes automated HTTP/middleware tests (`backend/tests/health.test.js`, 5/5 passing via `npm test`).
 
 ---
 
@@ -106,11 +110,18 @@ This document specifies the Quality Assurance (QA) and testing framework develop
 - **Latency SLA Benchmarking:** Enforces sub-50ms mean prediction latency (observed $29.25\text{ ms}$), sub-10ms SHAP latency (observed $1.40\text{ ms}$), and sub-120ms full pipeline SLA (observed $30.65\text{ ms}$).
 - **Synthetic Dataset Distribution Invariants:** Verifies 1,000 records across 48 dimensions maintain uniform class representation ($\sim 14.2\%$ per stack).
 
+### 3.10 Deployment Readiness & CI/CD QA (`tests/test_deployment_qa.py`) & Backend Tests (`backend/tests/health.test.js`)
+- **Dependency Parity:** Verifies `ai-service/requirements.txt` matches root `requirements.txt` pinned versions so containerized AI service builds include `pypdf`, `python-docx`, `python-multipart`, and `httpx`.
+- **Environment & Secret Hygiene:** Audits `.env.example`, `backend/.env.example`, and `.gitignore` to ensure required runtime keys are documented and secrets remain blank/ignored.
+- **Container & Reverse Proxy Validation:** Verifies `ai-service/Dockerfile`, `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `.dockerignore`, and `docker-compose.yml` healthchecks, non-root users, port mappings, and persistent MongoDB volume wiring.
+- **CI Pipeline & Runtime Artifacts:** Ensures `.github/workflows/ci.yml` runs Python QA, backend `npm test`, and frontend lint/build checks, and verifies required ML artifacts exist.
+- **Backend HTTP & Middleware Suite:** Validates `GET /api/health` (`503 SERVICE_UNAVAILABLE` when DB disconnected, `200 OK` when connected), `404 NOT_FOUND` error envelope, HTTP `500` masking, and `PORT` validation.
+
 ---
 
 ## 4. Execution Instructions
 
-To execute all QA test suites natively with zero external dependencies:
+To execute all Python QA test suites natively:
 
 ```bash
 python tests/run_all_qa_tests.py
@@ -120,4 +131,11 @@ Or via pytest (when dev dependencies are installed):
 
 ```bash
 pytest tests/test_*_qa.py tests/test_dataset_schema.py -v
+```
+
+To execute backend gateway tests and frontend checks:
+
+```bash
+cd backend && npm test
+cd frontend && npm run lint && npm run build
 ```
