@@ -130,9 +130,19 @@ class StudentDataPreprocessor:
                     if canon:
                         skill_weights[canon] = max(skill_weights.get(canon, 0.0), 2.0)
 
+        resume_features = student_data.get("resume_features")
+        if not isinstance(resume_features, dict):
+            resume_features = {}
+
         for skill in self.technical_skills:
             weight = skill_weights.get(skill, 0.0)
             normalized_weight = min(weight / 3.0, 1.0)
+            if normalized_weight == 0.0 and f"skill_{skill}" in resume_features:
+                try:
+                    rf_val = float(resume_features[f"skill_{skill}"])
+                    normalized_weight = max(0.0, min(1.0, rf_val))
+                except (ValueError, TypeError):
+                    pass
             features.append(normalized_weight)
 
         # 5. Experience & Attributes

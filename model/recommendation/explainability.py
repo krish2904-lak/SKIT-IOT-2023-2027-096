@@ -5,12 +5,14 @@ bridgeable gaps, remedy recommendations, and prerequisite guidance
 matching the project's frontend and API data contracts.
 """
 
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, TYPE_CHECKING
 import numpy as np
 
 from model.preprocessing.preprocessor import StudentDataPreprocessor
 from model.recommendation.tech_stacks import get_stack_metadata, TECH_STACK_CATALOG
-from model.recommendation.predictor import TechStackPredictor
+
+if TYPE_CHECKING:
+    from model.recommendation.predictor import TechStackPredictor
 
 # Core stack-to-feature mapping for determining relevance and remedies
 STACK_FEATURE_MAPPING: Dict[str, Dict[str, Any]] = {
@@ -151,8 +153,11 @@ class TechStackExplainer:
 
     _instance: Optional["TechStackExplainer"] = None
 
-    def __init__(self, predictor: Optional[TechStackPredictor] = None):
-        self.predictor = predictor or TechStackPredictor.get_instance()
+    def __init__(self, predictor: Optional["TechStackPredictor"] = None):
+        if predictor is None:
+            from model.recommendation.predictor import TechStackPredictor
+            predictor = TechStackPredictor.get_instance()
+        self.predictor = predictor
         self.preprocessor = self.predictor.preprocessor or StudentDataPreprocessor()
 
     @classmethod
