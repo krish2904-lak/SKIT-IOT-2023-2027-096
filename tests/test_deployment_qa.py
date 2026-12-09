@@ -163,13 +163,19 @@ class TestDeploymentQA:
             "python-qa:",
             "backend-tests:",
             "frontend-check:",
+            "docker-and-smoke:",
             "python tests/run_all_qa_tests.py",
             "pytest tests/",
             "npm test",
             "npm run lint",
             "npm run build",
+            "docker compose config -q",
+            "python scripts/verify_deployment.py --mode=inprocess",
         ]:
             assert expected in ci_text, f"ci.yml missing '{expected}'"
+
+        smoke_script = self.root / "scripts" / "verify_deployment.py"
+        assert smoke_script.exists() and smoke_script.stat().st_size > 0
 
         metadata_path = self.root / "model" / "saved_models" / "model_metadata.json"
         dataset_path = self.root / "model" / "data" / "student_tech_stack_dataset.csv"
