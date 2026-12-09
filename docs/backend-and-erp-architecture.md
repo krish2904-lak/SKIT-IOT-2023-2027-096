@@ -31,7 +31,7 @@ ai-service/
     │   ├── recommendation_service.py # RF prediction + TreeSHAP + history recording
     │   └── resume_service.py   # Unified PDF/DOCX/TXT/text extraction & 48-feature mapping
     └── routes/
-        ├── system.py           # /health, /api/v1/model-info, /api/v1/tech-stacks
+        ├── system.py           # /health, /api/v1/health/details, /api/v1/model-info, /api/v1/tech-stacks
         ├── auth.py             # /api/v1/auth/{register,login,me}
         ├── profiles.py         # /api/v1/profiles/me{,/skills,/interests,/analysis}
         ├── erp.py              # /api/v1/erp/{students/{id},sync}
