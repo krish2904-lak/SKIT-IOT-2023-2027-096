@@ -53,7 +53,11 @@ def test_health_includes_database_and_erp_status(isolated_client):
     assert check_db_health() is True
     resp = isolated_client.get("/health")
     assert resp.status_code == 200
-    body = resp.json()
+    assert resp.json() == {"status": "ok", "service": "ai-service"}
+
+    details = isolated_client.get("/api/v1/health/details")
+    assert details.status_code == 200
+    body = details.json()
     assert body["status"] == "ok"
     assert body["database"] == "connected"
     assert body["erp_mode"] == "mock"

@@ -13,7 +13,13 @@ router = APIRouter()
 
 @router.get("/health", tags=["System"])
 def health_check() -> Dict[str, Any]:
-    """Health check endpoint verifying service and relational database readiness."""
+    """Preserved baseline health check endpoint for gateway and QA compatibility."""
+    return {"status": "ok", "service": "ai-service"}
+
+
+@router.get("/api/v1/health/details", tags=["System"])
+def health_check_details() -> Dict[str, Any]:
+    """Extended health endpoint reporting relational database and ERP adapter status."""
     db_ok = check_db_health()
     return {
         "status": "ok",
