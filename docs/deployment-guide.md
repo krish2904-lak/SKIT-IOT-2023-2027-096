@@ -2,7 +2,7 @@
 
 **Author & Deployment Lead:** Saloni Jain (Data, Testing & Deployment)  
 **Project ID:** SKIT/DS/2023-2027/CSE-F-096  
-**Last Updated:** December 9, 2026  
+**Last Updated:** December 15, 2026  
 
 ---
 
@@ -37,7 +37,9 @@ Never commit `.env` files or API keys. `.gitignore` and `.dockerignore` explicit
 
 ---
 
-## 3. Containerized Deployment (Docker Compose)
+## 3. Containerized Deployment (Docker Compose) & Reverse Proxy
+
+Nginx (`frontend/nginx.conf`) serves the Vite production bundle with SPA fallback, sets `client_max_body_size 6m` (supporting 5 MB resume uploads with multipart overhead), enforces baseline security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`), and reverse-proxies `/api/` to `backend:5000` and `/ai/` to `ai-service:8000`.
 
 Build and launch the full stack with healthcheck-ordered startup:
 
@@ -68,10 +70,10 @@ docker compose down
 
 GitHub Actions (`.github/workflows/ci.yml`) runs four verification jobs on every push and pull request:
 
-1. **`python-qa`**: Installs `requirements-dev.txt`, executes `python tests/run_all_qa_tests.py` (53/53 QA checks including deployment configuration parity and service startup smoke tests), and runs `pytest tests/ -v`.
+1. **`python-qa`**: Installs `requirements-dev.txt`, executes `python tests/run_all_qa_tests.py` (55/55 QA checks including deployment configuration parity and service startup smoke tests), and runs `pytest tests/ -v`.
 2. **`backend-tests`**: Installs `backend` dependencies via `npm ci` and executes `npm test` (`node --test tests/*.test.js` covering health endpoints, error middleware, and Mongoose models).
 3. **`frontend-check`**: Installs `frontend` dependencies via `npm ci`, runs `npm run lint` (Oxlint), and builds the production bundle (`npm run build`).
-4. **`docker-and-smoke`**: Validates `docker-compose.yml` via `docker compose config -q` and runs `python scripts/verify_deployment.py --mode=inprocess`.
+4. **`docker-and-smoke`**: Validates `docker-compose.yml` via `docker compose config -q`, builds all service container images via `docker compose build`, and runs `python scripts/verify_deployment.py --mode=inprocess`.
 
 ### Smoke Verification Commands
 

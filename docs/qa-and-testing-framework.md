@@ -3,8 +3,8 @@
 **Author & QA Lead:** Saloni Jain (Data, Testing & Deployment)  
 **Project ID:** SKIT/DS/2023-2027/CSE-F-096  
 **Mentor:** Dr. Archika Jain  
-**Current Date:** December 9, 2026  
-**Version:** 1.6.0 — Sprint 4 Week 13 Service Smoke, Backend Model & CI Verification Pass  
+**Current Date:** December 15, 2026  
+**Version:** 1.7.0 — Sprint 4 Week 14 E2E Resume/SHAP Smoke, Proxy Hardening & CI Build Pass  
 
 ---
 
@@ -43,9 +43,9 @@ This document specifies the Quality Assurance (QA) and testing framework develop
 │ test_resume_mapping_qa.py│ Mapping & Precedence│ 5 / 5        │
 │ test_model_evaluation_qa.py│ Evaluation & Benchmarks│ 6 / 6    │
 │ test_deployment_qa.py    │ Deployment & CI/CD  │ 5 / 5        │
-│ test_service_smoke_qa.py │ Lifespan & E2E Smoke│ 5 / 5        │
+│ test_service_smoke_qa.py │ Lifespan & E2E Smoke│ 7 / 7        │
 ├──────────────────────────┼─────────────────────┼──────────────┤
-│ TOTAL (Python QA Runner) │ Full Pipeline QA    │ 53 / 53      │
+│ TOTAL (Python QA Runner) │ Full Pipeline QA    │ 55 / 55      │
 └──────────────────────────┴─────────────────────┴──────────────┘
 ```
 
@@ -121,7 +121,7 @@ In addition, the Node.js Backend Gateway includes automated HTTP/middleware and 
 
 ### 3.11 Live FastAPI Service Startup & Smoke QA (`tests/test_service_smoke_qa.py` & `scripts/verify_deployment.py`)
 - **Lifespan Warm-Up & Model Readiness:** Verifies `/health` and `/api/v1/model-info` report `ready` with 48 features and 7 target classes.
-- **Cross-Endpoint E2E Contracts:** Validates `/api/v1/tech-stacks` (7 stacks with 3-phase roadmaps), `/api/v1/recommend?explain=true`, `/api/v1/explain`, and `/api/v1/resume/extract` (`200 OK` text extraction + `415` unsupported extension rejection).
+- **Cross-Endpoint E2E Contracts:** Validates `/api/v1/tech-stacks` (7 stacks with 3-phase roadmaps), `/api/v1/recommend?explain=true`, `/api/v1/explain`, `/api/v1/explain/global-importance`, `/api/v1/resume/extract` (`200 OK` text extraction + `415` unsupported extension rejection), and `/api/v1/recommend/from-resume` with `"Manual Wins"` override.
 
 ---
 

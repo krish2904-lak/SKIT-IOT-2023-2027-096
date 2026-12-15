@@ -122,3 +122,57 @@ class TestServiceSmokeQA:
                 files={"file": ("malware.exe", b"MZ\x90\x00", "application/octet-stream")},
             )
             assert bad_resp.status_code == 415
+
+    def test_recommend_from_resume_e2e_with_manual_override(self):
+        """Validates end-to-end DOCX resume extraction + 'Manual Wins' merge + TreeSHAP recommendation."""
+        import io
+        import json
+        from docx import Document
+
+        doc = Document()
+        doc.add_paragraph("Skills: Python, Linux, AWS, Terraform. Built 3 cloud projects.")
+        buf = io.BytesIO()
+        doc.save(buf)
+
+        manual_override = {
+            "cgpa": 9.1,
+            "interests": ["cloud_devops"],
+            "skills": [
+                {"name": "docker", "level": "advanced", "source": "SELF_REPORTED"},
+                {"name": "kubernetes", "level": "advanced", "source": "SELF_REPORTED"},
+            ],
+        }
+        with TestClient(app) as client:
+            resp = client.post(
+                "/api/v1/recommend/from-resume?explain=true&top_k=3",
+                files={
+                    "file": (
+                        "resume.docx",
+                        buf.getvalue(),
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    )
+                },
+                data={"manual_profile": json.dumps(manual_override)},
+            )
+            assert resp.status_code == 200, f"Unexpected {resp.status_code}: {resp.text}"
+            data = resp.json()
+            primary = data.get("primary_recommendation")
+            assert primary is not None
+            assert primary["stack_code"]
+            assert primary.get("explanation") is not None
+            assert len(data.get("alternative_recommendations", [])) == 2
+
+    def test_global_shap_importance_endpoint(self):
+        """Verifies /api/v1/explain/global-importance returns ranked non-negative global weights."""
+        with TestClient(app) as client:
+            resp = client.get("/api/v1/explain/global-importance?top_n=10")
+            assert resp.status_code == 200
+            data = resp.json()
+            assert data["top_n"] == 10
+            items = data.get("global_feature_importance", [])
+            assert len(items) == 10
+            importances = [
+                item.get("mean_abs_shap", item.get("importance", 0.0)) for item in items
+            ]
+            assert all(val >= 0.0 for val in importances)
+            assert importances == sorted(importances, reverse=True)
