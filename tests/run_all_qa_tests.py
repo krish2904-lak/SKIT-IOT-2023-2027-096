@@ -2,7 +2,7 @@
 Automated QA Test Runner & Verification Suite
 Author: Saloni Jain (Data & Testing Lead)
 Project: AI-Based Tech-Stack Recommendation with ERP Integration (SKIT-IOT-2023-2027-096)
-Sprint: Sprint 4 / Week 13 Unified Test & Deployment Pass
+Sprint: Sprint 4 / Week 14 Unified Test & Deployment Pass
 """
 
 import sys
@@ -21,7 +21,7 @@ def run_tests_native():
     print("=" * 70)
     print("  SKIT-IOT-2023-2027-096: AUTOMATED QA & TESTING SUITE")
     print("  Lead: Saloni Jain (Data & Testing)")
-    print("  Sprint 4 / Week 13: End-to-End QA, Mongoose Models & Deployment Smoke Pass")
+    print("  Sprint 4 / Week 14: End-to-End Resume/SHAP QA, Proxy Hardening & CI Build Pass")
     print("=" * 70)
 
     start_total = time.perf_counter()
@@ -171,11 +171,13 @@ def run_tests_native():
     smoke_qa_suite.test_recommend_with_shap_explanation_e2e()
     smoke_qa_suite.test_explain_endpoint_frontend_contract()
     smoke_qa_suite.test_resume_extract_and_unsupported_media_boundary()
-    print("  -> 5/5 service startup & cross-endpoint smoke checks PASSED.")
+    smoke_qa_suite.test_recommend_from_resume_e2e_with_manual_override()
+    smoke_qa_suite.test_global_shap_importance_endpoint()
+    print("  -> 7/7 service startup & cross-endpoint smoke checks PASSED.")
 
     total_time = (time.perf_counter() - start_total) * 1000
     print("\n" + "=" * 70)
-    print(f"  SUMMARY: 53/53 QA TESTS PASSED SUCCESSFULLY (100% PASS RATE)")
+    print(f"  SUMMARY: 55/55 QA TESTS PASSED SUCCESSFULLY (100% PASS RATE)")
     print(f"  Execution Time: {total_time:.2f} ms")
     print("  Status: All dataset, preprocessor, model inference, API, explainability,")
     print("          roadmap, resume ingestion, conflict resolution, evaluation, deployment & smoke checks verified.")

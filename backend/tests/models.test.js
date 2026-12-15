@@ -8,7 +8,7 @@ const StudentProfile = require('../src/models/StudentProfile');
 const ERPRecord = require('../src/models/ERPRecord');
 const { isDatabaseConnected } = require('../src/config/database');
 
-test('StudentProfile validates valid payload and rejects duplicate interest priorities or domains', () => {
+test('StudentProfile validates valid payload and rejects duplicate interest priorities or domains', async () => {
   const validProfile = new StudentProfile({
     userId: 'stu_saloni_096',
     displayName: 'Saloni Jain',
@@ -29,7 +29,7 @@ test('StudentProfile validates valid payload and rejects duplicate interest prio
     },
   });
 
-  assert.equal(validProfile.validateSync(), undefined);
+  await assert.doesNotReject(() => validProfile.validate());
 
   const dupPriorityProfile = new StudentProfile({
     userId: 'stu_dup_prio',
@@ -40,8 +40,10 @@ test('StudentProfile validates valid payload and rejects duplicate interest prio
       { domain: 'AI & ML', priority: 1 },
     ],
   });
-  const prioErr = dupPriorityProfile.validateSync();
-  assert.ok(prioErr?.errors?.interests);
+  await assert.rejects(
+    () => dupPriorityProfile.validate(),
+    (err) => Boolean(err?.errors?.interests)
+  );
 
   const dupDomainProfile = new StudentProfile({
     userId: 'stu_dup_dom',
@@ -52,11 +54,13 @@ test('StudentProfile validates valid payload and rejects duplicate interest prio
       { domain: 'web development', priority: 2 },
     ],
   });
-  const domErr = dupDomainProfile.validateSync();
-  assert.ok(domErr?.errors?.interests);
+  await assert.rejects(
+    () => dupDomainProfile.validate(),
+    (err) => Boolean(err?.errors?.interests)
+  );
 });
 
-test('StudentProfile enforces skill enums and integer weeklyStudyHours constraints', () => {
+test('StudentProfile enforces skill enums and integer weeklyStudyHours constraints', async () => {
   const invalidProfile = new StudentProfile({
     userId: 'stu_bad_enum',
     displayName: 'Test Student',
@@ -65,14 +69,17 @@ test('StudentProfile enforces skill enums and integer weeklyStudyHours constrain
     preferences: { weeklyStudyHours: 4.5, learningPace: 'TURBO' },
   });
 
-  const err = invalidProfile.validateSync();
-  assert.ok(err?.errors['skills.0.level']);
-  assert.ok(err?.errors['skills.0.source']);
-  assert.ok(err?.errors['preferences.weeklyStudyHours']);
-  assert.ok(err?.errors['preferences.learningPace']);
+  await assert.rejects(
+    () => invalidProfile.validate(),
+    (err) =>
+      Boolean(err?.errors['skills.0.level'])
+      && Boolean(err?.errors['skills.0.source'])
+      && Boolean(err?.errors['preferences.weeklyStudyHours'])
+      && Boolean(err?.errors['preferences.learningPace'])
+  );
 });
 
-test('ERPRecord validates cgpa <= cgpaScale, subject bounds, and declares required indexes', () => {
+test('ERPRecord validates cgpa <= cgpaScale, subject bounds, and declares required indexes', async () => {
   const profileId = new mongoose.Types.ObjectId();
 
   const validRecord = new ERPRecord({
@@ -98,7 +105,7 @@ test('ERPRecord validates cgpa <= cgpaScale, subject bounds, and declares requir
     ],
   });
 
-  assert.equal(validRecord.validateSync(), undefined);
+  await assert.doesNotReject(() => validRecord.validate());
 
   const badCgpaRecord = new ERPRecord({
     profileId,
@@ -112,9 +119,10 @@ test('ERPRecord validates cgpa <= cgpaScale, subject bounds, and declares requir
     subjects: [{ courseCode: 'CS701', name: 'Cloud Computing', semester: 7, credits: 4, score: 105 }],
   });
 
-  const err = badCgpaRecord.validateSync();
-  assert.ok(err?.errors?.cgpa);
-  assert.ok(err?.errors['subjects.0.score']);
+  await assert.rejects(
+    () => badCgpaRecord.validate(),
+    (err) => Boolean(err?.errors?.cgpa) && Boolean(err?.errors['subjects.0.score'])
+  );
 
   const indexes = ERPRecord.schema.indexes().map(([fields]) => Object.keys(fields));
   assert.ok(indexes.some((keys) => keys.includes('profileId') && keys.includes('syncedAt')));

@@ -130,9 +130,13 @@ class TestDeploymentQA:
         assert "HEALTHCHECK" in fe_df
 
         nginx_conf = (self.root / "frontend" / "nginx.conf").read_text(encoding="utf-8")
+        assert "client_max_body_size 6m;" in nginx_conf
+        assert "X-Content-Type-Options" in nginx_conf
         assert "location = /nginx-health" in nginx_conf
         assert "location /api/" in nginx_conf
         assert "proxy_pass http://backend:5000/api/;" in nginx_conf
+        assert "location /ai/" in nginx_conf
+        assert "proxy_pass http://ai-service:8000/;" in nginx_conf
         assert "try_files $uri $uri/ /index.html;" in nginx_conf
 
     def test_docker_compose_topology_and_healthchecks(self):
@@ -170,6 +174,7 @@ class TestDeploymentQA:
             "npm run lint",
             "npm run build",
             "docker compose config -q",
+            "docker compose build",
             "python scripts/verify_deployment.py --mode=inprocess",
         ]:
             assert expected in ci_text, f"ci.yml missing '{expected}'"
