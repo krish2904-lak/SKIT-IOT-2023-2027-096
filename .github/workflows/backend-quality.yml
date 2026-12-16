@@ -1,0 +1,97 @@
+name: Backend Quality
+
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "ai-service/**"
+      - "model/**"
+      - "tests/**"
+      - "requirements*.txt"
+      - "pytest.ini"
+      - "compose.yaml"
+      - ".github/workflows/backend-quality.yml"
+  push:
+    branches: [lakshya]
+    paths:
+      - "backend/**"
+      - "ai-service/**"
+      - "model/**"
+      - "tests/**"
+      - "requirements*.txt"
+      - "pytest.ini"
+      - "compose.yaml"
+      - ".github/workflows/backend-quality.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Run backend tests
+        working-directory: backend
+        run: npm test
+
+      - name: Audit production dependencies
+        working-directory: backend
+        run: npm audit --omit=dev
+
+      - name: Install Python test and audit dependencies
+        run: |
+          python -m pip install -r requirements.txt -r requirements-dev.txt
+          python -m pip install pip-audit==2.10.1
+
+      - name: Audit Python dependencies
+        run: pip-audit -r requirements.txt -r requirements-dev.txt
+
+      - name: Run artifact-independent Python tests
+        run: pytest -q -m "not model_integration"
+
+      - name: Validate Compose configuration
+        env:
+          MONGO_ROOT_USERNAME: f096_ci_root
+          MONGO_ROOT_PASSWORD: ci-placeholder-root-password
+          MONGO_DATABASE: f096_ci
+          MONGO_APP_USERNAME: f096_ci_app
+          MONGO_APP_PASSWORD: ci-placeholder-app-password
+          JWT_SECRET: ci-placeholder-jwt-secret-at-least-32-bytes
+          CORS_ORIGINS: http://localhost:5173
+        run: docker compose -f compose.yaml config -q
+
+      - name: Build backend image
+        run: docker build -t f096-backend:ci -f backend/Dockerfile backend
+
+      - name: Reject checked-in secrets and serialized model binaries
+        shell: bash
+        run: |
+          if git ls-files | grep -Ei '(^|/)\.env($|\.)|(^|/)id_(rsa|ed25519)$|\.(pem|p12|pfx|key)$|\.joblib$|resume[^/]*\.(pdf|docx)$' | grep -Ev '(^|/)\.env\.example$'; then
+            echo "Sensitive environment, key, model, or resume files must not be tracked."
+            exit 1
+          fi
+          if git grep -nI -E -e '-----BEGIN (RSA|EC|OPENSSH) PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9]{32,}' -- . ':!*.lock' ':!*.md' ':!*.example'; then
+            echo "Potential credential material must not be committed."
+            exit 1
+          else
+            scan_status=$?
+            if [ "$scan_status" -ne 1 ]; then
+              echo "Credential scan failed with exit code $scan_status."
+              exit "$scan_status"
+            fi
+          fi
