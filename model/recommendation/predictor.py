@@ -7,10 +7,10 @@ explainable technology stack recommendations for student profiles.
 import datetime
 from pathlib import Path
 from typing import Dict, Any, List, Optional
-import joblib
 import numpy as np
 
 from model.preprocessing.preprocessor import StudentDataPreprocessor
+from model.recommendation.artifacts import load_model_artifacts
 from model.recommendation.tech_stacks import get_stack_metadata, TECH_STACK_CATALOG
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -48,23 +48,12 @@ class TechStackPredictor:
 
     def _load_artifacts(self) -> None:
         """Loads serialized model artifacts; training is an explicit model-owner operation."""
-        if not self.model_path.exists():
-            raise FileNotFoundError(f"Trained model not found at {self.model_path}.")
-
-        artifacts = joblib.load(self.model_path)
-        self.model = artifacts["model"]
-        self.classes = artifacts["classes"]
-        self.feature_names = artifacts.get("feature_names", [])
-
-        if self.preprocessor_path.exists():
-            self.preprocessor = joblib.load(self.preprocessor_path)
-        else:
-            self.preprocessor = StudentDataPreprocessor()
-
-        if self.metadata_path.exists():
-            import json
-            with open(self.metadata_path, "r", encoding="utf-8") as f:
-                self.metadata = json.load(f)
+        bundle = load_model_artifacts(self.model_dir)
+        self.model = bundle.model
+        self.classes = bundle.classes
+        self.feature_names = bundle.feature_names
+        self.preprocessor = bundle.preprocessor
+        self.metadata = bundle.metadata
 
     def _generate_reason_snippet(
         self,

@@ -11,7 +11,6 @@ import json
 from pathlib import Path
 from typing import Dict, Any, List, Optional
 import time
-import joblib
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
@@ -26,6 +25,7 @@ from sklearn.metrics import (
 from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
 
 from model.preprocessing.preprocessor import StudentDataPreprocessor
+from model.recommendation.artifacts import load_model_artifacts
 from model.training.train import load_dataset, prepare_training_data
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -217,13 +217,9 @@ def evaluate_saved_model(
     save_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Loads saved model and produces detailed evaluation diagnostics."""
-    model_file = model_dir / "rf_tech_stack_model.joblib"
-    if not model_file.exists():
-        raise FileNotFoundError(f"Trained model not found at {model_file}. Train model first.")
-
-    artifacts = joblib.load(model_file)
-    clf = artifacts["model"]
-    classes = artifacts["classes"]
+    artifacts = load_model_artifacts(model_dir)
+    clf = artifacts.model
+    classes = artifacts.classes
 
     df = load_dataset(data_path)
     preprocessor = StudentDataPreprocessor()

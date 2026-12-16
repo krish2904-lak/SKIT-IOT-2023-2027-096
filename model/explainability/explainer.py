@@ -8,11 +8,11 @@ plain-language explanation summaries.
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Union
 import time
-import joblib
 import numpy as np
 import shap
 
 from model.preprocessing.preprocessor import StudentDataPreprocessor
+from model.recommendation.artifacts import load_model_artifacts
 from model.recommendation.tech_stacks import get_stack_metadata
 from .labels import get_feature_label
 
@@ -50,21 +50,12 @@ class RecommendationExplainer:
         return cls._instance
 
     def _load_and_initialize(self) -> None:
-        """Loads serialized model artifacts and initializes shap.TreeExplainer."""
-        if not self.model_path.exists():
-            raise FileNotFoundError(
-                f"Model file not found at {self.model_path}. Train the model first."
-            )
-
-        artifacts = joblib.load(self.model_path)
-        self.model = artifacts["model"]
-        self.classes = artifacts["classes"]
-        self.feature_names = artifacts.get("feature_names", [])
-
-        if self.preprocessor_path.exists():
-            self.preprocessor = joblib.load(self.preprocessor_path)
-        else:
-            self.preprocessor = StudentDataPreprocessor()
+        """Loads checksum-approved model artifacts and initializes TreeExplainer."""
+        bundle = load_model_artifacts(self.model_dir)
+        self.model = bundle.model
+        self.classes = bundle.classes
+        self.feature_names = bundle.feature_names
+        self.preprocessor = bundle.preprocessor
 
         # Build and cache TreeExplainer
         self.tree_explainer = shap.TreeExplainer(self.model)

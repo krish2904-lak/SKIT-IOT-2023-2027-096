@@ -34,6 +34,10 @@ from .schemas import (
 )
 from app.resume.parser import DEFAULT_MAX_FILE_SIZE_BYTES
 from model.recommendation.predictor import TechStackPredictor
+from model.recommendation.artifacts import (
+    MODEL_ARTIFACT_CHECKSUM_ENV as ARTIFACT_CHECKSUM_ENV_BY_FILE,
+    MODEL_ARTIFACT_FILES,
+)
 from model.recommendation.tech_stacks import TECH_STACK_CATALOG
 from model.explainability import ShapExplainer, RecommendationExplainer
 from app.resume import (
@@ -44,15 +48,11 @@ from app.resume import (
 
 logger = logging.getLogger("uvicorn.error")
 MODEL_ARTIFACT_DIR = PROJECT_ROOT / "model" / "saved_models"
-REQUIRED_MODEL_ARTIFACTS = (
-    MODEL_ARTIFACT_DIR / "rf_tech_stack_model.joblib",
-    MODEL_ARTIFACT_DIR / "preprocessor.joblib",
-    MODEL_ARTIFACT_DIR / "model_metadata.json",
+REQUIRED_MODEL_ARTIFACTS = tuple(
+    MODEL_ARTIFACT_DIR / filename for filename in MODEL_ARTIFACT_FILES
 )
-MODEL_ARTIFACT_CHECKSUM_ENV = (
-    "MODEL_ARTIFACT_SHA256",
-    "PREPROCESSOR_ARTIFACT_SHA256",
-    "MODEL_METADATA_SHA256",
+MODEL_ARTIFACT_CHECKSUM_ENV = tuple(
+    ARTIFACT_CHECKSUM_ENV_BY_FILE[filename] for filename in MODEL_ARTIFACT_FILES
 )
 
 
