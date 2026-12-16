@@ -100,6 +100,9 @@ jobs:
       - name: Validate Docker Compose Topology
         run: docker compose config -q
 
+      - name: Build Container Images
+        run: docker compose build
+
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
