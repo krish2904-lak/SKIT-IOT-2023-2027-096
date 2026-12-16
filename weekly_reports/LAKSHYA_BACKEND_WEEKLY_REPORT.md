@@ -92,7 +92,7 @@ Across the sample, process RSS increased from 95.4 MiB to 157.4 MiB; observed CP
 - Added an authenticated Express regression proving ERP refresh continues to return `503 SERVICE_UNAVAILABLE` with the shared request-ID error envelope.
 - Investigated the earlier artifact incident without opening the local joblibs. Execution history shows they appeared during a model-dependent `pytest` run; the old SHAP fallback could train and then deserialize them, making this the probable source. The tracked metadata file has Git provenance. No external download or malicious activity was found in the records reviewed; this does not prove the wider environment was uncompromised.
 - Reviewed the proposed ERP material on refreshed teammate refs: `origin/main`'s contract is explicitly **Proposed**; `origin/nishant` contains synthetic mock data, not a live approved connector. Current ERP refresh stays HTTP 503. The [backend handover](../docs/backend-handover.md) records the required owner approvals and acceptance checklist.
-- Upgraded `actions/checkout`, `actions/setup-node`, and `actions/setup-python` to current releases declaring the Node 24 runtime. Local compatibility is confirmed from upstream action metadata; the hosted workflow result for this change is pending push.
+- Upgraded `actions/checkout`, `actions/setup-node`, and `actions/setup-python` to releases declaring the Node 24 runtime. Hosted run [49779037455](https://github.com/krish2904-lak/SKIT-IOT-2023-2027-096/actions/runs/49779037455) passed on the implementation commit; all steps succeeded and the Node.js 20 deprecation annotation did not recur.
 
 | Final follow-up check | Result |
 |---|---|
@@ -101,6 +101,7 @@ Across the sample, process RSS increased from 95.4 MiB to 157.4 MiB; observed CP
 | Model-dependent suite | **36 collected; not run** because approved compatible artifacts/checksums are unavailable |
 | Synthetic/mock QA selection | **23 passed**; overlaps the artifact-independent suite |
 | Dependency audits | Node `npm audit --omit=dev`: **0 vulnerabilities**; `pip-audit`: **no known vulnerabilities** |
+| Hosted Backend Quality workflow | **Passed** on `1e9d26cf6bb55030c4b3a4909528a555b6163622`; all 13 job steps passed, with no Node.js 20 deprecation annotation |
 | Compose configuration | **Passed** with CI-style placeholder environment values |
 | Backend Docker image | **Built successfully** |
 | AI Docker image | **Not retried**; remains blocked by the previously established Docker TLS timeout to `files.pythonhosted.org` |
@@ -122,7 +123,14 @@ Implementation, test, CI, and initial report commits (pushed to `origin/lakshya`
 - `b91bbf6` — `docs(backend): update December weekly progress`
 - `c5bbc31` — `docs(backend): record hosted CI verification`
 
-The hosted workflow passed at `b91bbf6848131dfea6b8c25d5ee727a15d895c28`; the CI-result documentation commit `c5bbc31e0ef4017bb7f9386e7b47370074acb7d8` was pushed afterward, and local/remote heads matched at that revision.
+The earlier hosted workflow passed at `b91bbf6848131dfea6b8c25d5ee727a15d895c28`; the final readiness workflow passed at implementation commit `1e9d26cf6bb55030c4b3a4909528a555b6163622` ([run 49779037455](https://github.com/krish2904-lak/SKIT-IOT-2023-2027-096/actions/runs/49779037455)).
+
+Final integration-readiness commits pushed to `origin/lakshya`:
+
+- `f1ed6a3` — `fix(ai): verify model artifacts before loading`
+- `5039e0c` — `test(backend): preserve unavailable ERP refresh contract`
+- `7f760ac` — `ci(backend): use Node 24 compatible actions`
+- `1e9d26c` — `docs(backend): finalize integration handover`
 
 Earlier branch work already present before this continuation:
 
