@@ -23,7 +23,23 @@ The Node API is published only on `127.0.0.1:${BACKEND_HOST_PORT}` for a local r
 
 `GET /api/health/live` checks only Express process liveness. `GET /api/health/ready` checks MongoDB and FastAPI's `/ready` endpoint. Because the approved model files are currently absent, the AI container is expected to be unhealthy and application readiness to return `503`; this is an expected blocked state, not a successful recommendation deployment. The Express container can still start so resume parsing can be exercised.
 
-The service expects these matching artifacts under `model/saved_models/`: `rf_tech_stack_model.joblib` (the joblib dictionary containing `model`, `classes`, and `feature_names`), `preprocessor.joblib`, and same-run `model_metadata.json`. The currently recorded approved version is `1.0.0-rf`; no runnable bundle is present in this branch. All three are required for `/ready` to report ready.
+The service expects these matching artifacts under `model/saved_models/`: `rf_tech_stack_model.joblib` (the joblib dictionary containing `model`, `classes`, and `feature_names`), `preprocessor.joblib`, and same-run `model_metadata.json`. The currently recorded model version is `1.0.0-rf`; no owner-approved bundle is tracked in this branch. All three files and matching, owner-supplied SHA-256 values are required before the service deserializes model files or `/ready` reports ready. Configure `MODEL_ARTIFACT_SHA256`, `PREPROCESSOR_ARTIFACT_SHA256`, and `MODEL_METADATA_SHA256` from the model owner's approved release record. Never derive approval from hashes of unverified local files.
+
+The repo-wide Python tests distinguish model integration tests with `model_integration`. Run artifact-independent tests with:
+
+```bash
+pytest -q -m "not model_integration"
+```
+
+Run the model-dependent suite only after the owner-approved artifacts, provenance, compatibility details, and out-of-band checksums have been verified:
+
+```bash
+pytest -q -m model_integration
+```
+
+The FastAPI service validates checksums before it calls `joblib`; missing or mismatched checksums keep readiness and inference at `503 MODEL_NOT_READY`. Training is never triggered by application startup or predictor construction.
+
+DOCX uploads are inspected without extracting files to disk. The parser enforces archive member-count, per-member and aggregate expanded-size, and compression-ratio bounds, and requires the standard document parts. PDF input must have a header and a trailing EOF marker, and pypdf parses the actual structure. Resume uploads remain capped at 5 MiB.
 
 To follow service logs without enabling request-body logging:
 
@@ -39,6 +55,14 @@ Production deployment still requires a secret manager, an approved external TLS/
 - The AI-service image build could not complete because pip timed out reaching PyPI. The complete Compose stack was not deployed; production readiness is not established.
 - Live probes used isolated MongoDB, Express, and FastAPI processes. Express liveness/Mongo health returned `200`; readiness returned `503` while approved model artifacts were missing. Stopping FastAPI or MongoDB produced `503` from the corresponding readiness/health probe.
 - A six-request synthetic concurrent resume sample returned six `201` responses (200.9 ms batch time; 29.87 requests/s; median 187.4 ms; p95 193.5 ms). This is a small local smoke test, not a capacity or SLA result.
+
+### Validation status (16 December 2026)
+
+- Artifact-independent Python suite: 82 passed; 36 model integration tests are separately marked and were not run because no owner-approved artifact provenance/checksum set is available. The branch does not track model binaries; ignored local files without provenance were not used.
+- Backend suite: 15 passed; Node and Python dependency audits reported zero known vulnerabilities after updating pypdf to 6.21.4.
+- Backend Docker image build and Compose config validation passed. The AI image build could not complete: host PyPI and package CDN requests succeeded and Docker DNS resolved, but the Docker TLS handshake to `files.pythonhosted.org` timed out. Dependency pins installed successfully on the host; no TLS bypass or alternate mirror was used.
+- Synthetic, mock-backed local benchmark results are recorded in the weekly report; these do not represent MongoDB, real AI inference, ERP, or production performance.
+- FastAPI CORS is disabled by default; direct browser access requires an exact-origin `AI_CORS_ORIGINS` allowlist. Express-to-FastAPI server-side calls do not require CORS.
 
 ## MongoDB backup
 
@@ -75,32 +99,15 @@ An isolated development drill on 3 December 2026 backed up one synthetic record,
 | `JWT_SECRET` | HS256 verification secret | At least 32 UTF-8 bytes and identical to the trusted issuer configuration; provide through a secret manager. |
 | `JWT_ISSUER`, `JWT_AUDIENCE` | Optional external token claim constraints | Set only to values confirmed by the identity-provider owner. |
 | `CORS_ORIGINS` | Exact comma-separated Express browser origins | Required in production; never use `*`. |
+| `AI_CORS_ORIGINS` | Optional exact FastAPI browser origins | Defaults to no browser origins; only configure if direct browser access is approved. |
 | `AI_SERVICE_URL` | FastAPI URL used by Express | Compose uses internal DNS; do not publish FastAPI to the host. |
 | `AI_SERVICE_TIMEOUT_MS`, `READINESS_TIMEOUT_MS` | Upstream request and readiness time limits | Tune against measured service latency; current defaults are 10 s and 2 s. |
 | `API_RATE_LIMIT_WINDOW_MS`, `API_RATE_LIMIT_MAX`, `RESUME_RATE_LIMIT_MAX` | In-memory API/upload limits | Current defaults: 15 min, 120 requests, 10 uploads. Per-process only. |
 | `TRUST_PROXY_HOPS` | Number of known reverse-proxy hops | Default 0. Set only to the exact topology; broad trust can permit spoofed client IPs. |
 | `LLM_API_KEY`, `LLM_MODEL_NAME`, `LLM_BASE_URL` | Optional resume extraction provider | Secret-manager value if enabled; do not log or commit. Deterministic parser fallback is available. |
 
-## AI-service maintainer approval: CORS restriction proposal
+## AI-service CORS
 
-The current wildcard CORS middleware is in AI-service-owned `ai-service/app/main.py`; this branch does not alter it. Compose does not publish FastAPI and the browser is intended to call Express only, so the safest deployment topology is to keep AI private. If direct browser access is explicitly approved, the AI maintainer should replace wildcard origins/credentials with an exact-origin configuration such as:
-
-```python
-import os
-
-ai_cors_origins = [
-    origin.strip()
-    for origin in os.getenv("AI_SERVICE_CORS_ORIGINS", "").split(",")
-    if origin.strip()
-]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=ai_cors_origins,
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
-)
-```
+FastAPI CORS is disabled unless `AI_CORS_ORIGINS` contains exact HTTP(S) origins. Invalid paths, credentials, query strings, and fragments are rejected at startup; credentials are not allowed. Compose does not publish FastAPI, and normal browser traffic should use Express instead.
 
 No live ERP, external identity provider, or production hosting environment was contacted for this operations work.

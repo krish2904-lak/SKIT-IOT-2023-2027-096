@@ -4,6 +4,7 @@
 |---|---|
 | Project | F-096 — AI Based Student Tech-Stack Recommendation with ERP Integration |
 | Reporting date | 16 December 2026 |
+| Reporting week | 14–20 December 2026 |
 | Assigned role | Backend Development and System Integration |
 | Branch | `lakshya` |
 
@@ -21,30 +22,60 @@
 - Added Express per-IP API and resume-upload rate limits, production secret/CORS validation, optional JWT issuer/audience checks, proxy-hop validation, and privacy-preserving request/error logging.
 - Added `/api/health/live` and `/api/health/ready`. FastAPI now checks for the approved model artifact set at startup and returns explicit `503 MODEL_NOT_READY` responses instead of invoking predictor auto-training when artifacts are missing.
 - Added backend and AI-service Dockerfiles, single-host Compose configuration, internal-only Mongo/FastAPI networking, a persistent Mongo volume, least-privilege app credentials, and safe Mongo backup/restore scripts.
-- Added operations, environment, API, model-artifact, and recovery documentation. FastAPI wildcard CORS remains unchanged because that service is AI-team-owned; a maintainer-ready restriction proposal is documented.
+- Added operations, environment, API, model-artifact, and recovery documentation. The follow-up below changes FastAPI from wildcard CORS to an exact-origin allowlist, disabled by default.
 - Upgraded the backend Mongoose dependency; production dependency audit now reports zero vulnerabilities.
 - Removed the report-only commit from unpublished history after review; no credentials or private student data were found in that report. A local safety branch preserves the original state. No teammate-owned frontend configuration or ERP data was changed/fabricated.
+
+### Follow-up work and verification added on 16 December
+
+This continuation adds only work completed after the earlier 16 December report:
+
+- Classified all 14 previously observed Python failures individually. Eleven API tests had module-level clients that never ran FastAPI lifespan; their `503 MODEL_NOT_READY` response was correct while artifacts were unavailable. Three saved-model evaluation tests require the absent approved model bundle. Model-backed tests now use a lifespan-managed fixture and `model_integration` marker; they remain blocked, not passed.
+- Added SHA-256 allowlisting before model deserialization and removed predictor auto-training. Earlier unprovenanced, ignored local model files are not tracked and were not used for current verification. The model owner must supply three matching files and out-of-band checksums.
+- Bounded FastAPI resume reads to 5 MiB plus one sentinel byte; constrained extracted values and finite academic inputs; enforced DOCX archive limits/structure without extraction; normalized duplicate skills/interests; and closed wildcard FastAPI CORS by default.
+- Forwarded validated request IDs to FastAPI and propagated client cancellation/upstream timeouts. Added backend CI for Node tests/audits, Python artifact-independent tests/audit, Compose validation, backend image build, and sensitive-file checks.
+- Updated pypdf to 6.21.4 after the Python dependency audit found advisories in 6.20.1.
+- Ran controlled synthetic loopback benchmarks for profile retrieval and mock-backed resume uploads; all 560 requests succeeded. Results are below. No measured bottleneck justified optimization.
+- The complete 14-test failure-by-failure classification is included in the [backend progress report](../LAKSHYA_BACKEND_PROGRESS.md).
 
 ## Verification
 
 | Check | Result |
 |---|---|
-| Backend automated tests | **14 passed, 0 failed, 0 skipped** (16 December 2026 rerun) |
-| Python automated suite | **85 passed, 14 failed, 0 skipped**; 14 failures are model-artifact-dependent 503/evaluation cases because the two required joblib files are absent |
-| AI readiness/resume/schema/preprocessing tests | **27 passed, 0 failed, 0 skipped**; one Starlette/httpx deprecation warning |
-| Mock-based AI/API QA contracts | **23 passed, 0 failed, 0 skipped** |
-| Total automated tests executed | **63 passed, 0 failed, 0 skipped** |
+| Backend automated tests | **15 passed, 0 failed, 0 skipped** |
+| Python artifact-independent suite | **82 passed, 0 failed, 36 deselected**; model-dependent tests were collected but not executed |
+| Model-dependent suite | **36 collected, not run** pending approved artifacts and checksums |
+| Mock-based AI/API QA contracts | **23 passed, 0 failed**; overlaps the artifact-independent suite and is not added to its total |
+| Model readiness and resume security regressions | Included in the 79 passing artifact-independent tests; no model binaries were deserialized |
 | Live auth/profile isolation | Profile create/read `200`; another subject `404`; expired token `401` |
 | Live upload validation | Unsupported `415`, oversized `413`, corrupted file `422` through Express; six concurrent synthetic PDFs returned `201` |
 | Live service health/failures | Express liveness/Mongo health `200`; readiness `503` without the model; FastAPI/Mongo outage probes returned `503`; Mongo recovered after restart |
-| Upload load sample | Six concurrent requests; 200.9 ms batch time, 29.87 requests/s, median 187.4 ms, p95 193.5 ms. Small local sample only, not a capacity claim |
-| Mongo backup/restore drill | One synthetic document restored and count-verified in a new database; overwrite attempt refused |
-| Compose/static validation | Compose config, shell syntax, Node/Python syntax, and whitespace checks passed |
-| Production dependency audit | `npm audit --prefix backend --omit=dev`: **0 vulnerabilities** |
-| Container build/deployment | Backend image build passed. AI image build was blocked by a PyPI network timeout; full stack and production deployment are **not verified** |
+| Controlled synthetic performance | **560/560 succeeded** across profile GET and mocked resume upload at concurrency 5/10/25/50; measurements below; not a production or Mongo/AI capacity claim |
+| Compose/static validation | Compose config, Python syntax, and `git diff --check` passed |
+| Dependency audits | `npm audit --omit=dev`: **0 vulnerabilities**; `pip-audit`: **no known vulnerabilities** |
+| Backend image build | **Passed** using `backend/` as build context |
+| AI image build | **Blocked**: Docker DNS resolved, host PyPI access worked, but the Docker TLS handshake to `files.pythonhosted.org` timed out; no TLS bypass or untrusted mirror used |
+| GitHub Actions | Workflow added; hosted execution is pending push and has not yet been claimed as passed |
 | Frontend build | Vite bundle passed; full TypeScript build remains blocked by teammate-owned `frontend/tsconfig.app.json` excluding Node types |
 
-Live recommendation inference, SHAP inference, and ERP integration were not tested: no approved model artifacts or trusted ERP connector/record are available. Model readiness safely reports 503; no model was retrained and no ERP data was fabricated. Synthetic records, the backup archive, temporary environment/override files, and the isolated Compose volume were removed after verification.
+Earlier live recommendation inference, SHAP inference, and ERP integration were not tested: no approved model artifacts or trusted ERP connector/record are available. Model readiness safely reports 503; no model was retrained and no ERP data was fabricated. Current full model-dependent execution is blocked, not skipped or passed.
+
+### Synthetic benchmark detail
+
+All tests used a local loopback Express process, synthetic profile data, and a mocked parser; they did not call MongoDB, real model inference, ERP, or production infrastructure. Each row represents a separate run. Average/P95 latency is milliseconds; throughput is requests/second.
+
+| Endpoint | Concurrency | Requests | Success / failure | Average ms | P95 ms | Throughput |
+|---|---:|---:|---:|---:|---:|---:|
+| Authenticated profile GET | 5 | 100 | 100 / 0 | 9.43 | 30.85 | 478.41 |
+| Authenticated profile GET | 10 | 100 | 100 / 0 | 11.66 | 22.74 | 835.28 |
+| Authenticated profile GET | 25 | 100 | 100 / 0 | 24.01 | 81.82 | 950.18 |
+| Authenticated profile GET | 50 | 100 | 100 / 0 | 38.09 | 62.74 | 1053.14 |
+| Mock-backed resume upload | 5 | 40 | 40 / 0 | 13.17 | 28.36 | 370.54 |
+| Mock-backed resume upload | 10 | 40 | 40 / 0 | 18.90 | 24.64 | 516.56 |
+| Mock-backed resume upload | 25 | 40 | 40 / 0 | 39.40 | 41.31 | 490.10 |
+| Mock-backed resume upload | 50 | 40 | 40 / 0 | 61.34 | 62.60 | 577.30 |
+
+Across the sample, process RSS increased from 95.4 MiB to 157.4 MiB; observed CPU time was 1,136.9 ms user and 116.1 ms system. This is a local synthetic measurement, not an SLA or capacity guarantee.
 
 ## Remaining dependencies and next actions
 

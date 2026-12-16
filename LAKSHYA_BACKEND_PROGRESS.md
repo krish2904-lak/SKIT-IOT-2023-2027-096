@@ -13,17 +13,19 @@
 
 ## 14–16 December 2026 verification and hardening
 
-The latest repository state was audited on `lakshya` against `origin/lakshya`; the working tree was clean before this session. Work was not merged from `main` or teammate branches.
+The repository was audited on `lakshya` against `origin/lakshya`; the working tree was clean at the start of the continuation. Work was not merged from `main` or teammate branches.
 
 - Added a consistent `X-Request-Id` and request-correlation error/rate-limit behavior.
 - Added PDF/DOCX magic-byte validation and the 5 MB buffer-size guard.
 - Deduplicated profile skills/interests and resume-extracted skills by normalized name.
 - Added a PDF/DOCX corrupted-document regression case and request-ID coverage.
 - Removed the backend `semver` advisory by updating the lockfile; `npm audit` now reports zero vulnerabilities.
-- Backend test result: **14 passed, 0 failed**.
-- Python test result: **85 passed, 14 failed**. The 14 failures require the missing serialized model artifact set or live model readiness; they are not bypassed.
+- Current backend test result: **15 passed, 0 failed**.
+- Current artifact-independent Python test result: **82 passed, 36 model-integration tests deselected**. The model-dependent suite is not run until the model owner supplies verifiable approved artifacts and out-of-band checksums.
 - Docker: backend image built successfully. Docker Compose placeholder-secret validation passed. AI image build was attempted but stopped after repeated PyPI HTTPS timeouts.
 - The required AI artifacts `rf_tech_stack_model.joblib` and `preprocessor.joblib` remain absent. ERP sandbox credentials and a trusted live connector remain unavailable.
+
+The initial 14 Python failures were individually classified in the continuation addendum below. Eleven were model API tests whose module-level `TestClient` did not enter FastAPI lifespan; the model-dependent cases are now collected separately with a context-managed client. Three saved-model evaluation tests require the absent, owner-approved artifact set. An earlier diagnostic run encountered ignored local model files without provenance; those files are not tracked or approved and are not used in current verification.
 
 The Express gateway, authenticated profile APIs, MongoDB models, FastAPI recommendation adapter, frontend API client, and resume upload route were already present on `lakshya`. The main Sprint 4 integration gaps were that the gateway did not send the saved manual profile to FastAPI, discarded the 48-feature map, and recommendation input allowed conflicting resume skills/counts to override or duplicate manual data.
 
@@ -219,7 +221,7 @@ Commit `6c896c7` is a frontend taxonomy change and is excluded from backend comp
 - Existing `weekly_reports/` content is team Form-3 PDF reporting through October 2026. This session added a Lakshya-specific weekly report without replacing or deleting those files.
 - The fetched `origin/main` includes teammate AI/resume work, notably commit `d6783d1`; it is not part of local `lakshya` and was neither merged nor attributed to Lakshya.
 
-## Verification results
+## Earlier verification results (3 December; superseded by the continuation addendum)
 
 | Command | Result | Scope and caveats |
 |---|---|---|
@@ -247,7 +249,7 @@ Automated tests: **63 passed, 0 failed, 0 skipped** across the 13 backend tests,
 3. **Live recommendation/SHAP not verified:** Express recommendation returned 422 for a profile without a trusted ERP snapshot. Direct FastAPI model-info/recommendation checks returned 503 `MODEL_NOT_READY`; the readiness guard prevented model loading/training and no inference or SHAP calculation occurred.
 4. **Frontend typecheck issue:** `@types/node` is already declared in the frontend dev dependencies, but [frontend/tsconfig.app.json](frontend/tsconfig.app.json) sets `types` to only `["vite/client"]`, excluding Node modules referenced by `taxonomy.test.ts`. The smallest fix is adding `"node"` to that `types` list; this is a teammate-owned frontend config, so it was not modified without approval.
 5. **Production deployment not verified:** Compose and container files exist and validate, but the AI image build hit PyPI network timeouts and the full stack was not deployed. TLS, managed secrets, production hosting, observability, off-host/scheduled backup, and larger load targets remain.
-6. **AI-service CORS approval:** FastAPI wildcard CORS with credentials remains in AI-owned [ai-service/app/main.py](ai-service/app/main.py#L79). FastAPI is private in Compose; ask its maintainer to configure exact allowed origins before exposing it directly.
+6. **AI-service CORS:** FastAPI now denies browser origins by default. Configure exact `AI_CORS_ORIGINS` values only if direct browser access is approved; the Compose topology keeps FastAPI private.
 
 **Readiness:** the local resume path, failure behavior, and recovery tooling are verified on isolated services. Full recommendation/SHAP and production readiness are **not established** until the approved model artifact, ERP/identity integration, and production deployment/recovery dependencies are resolved.
 
@@ -255,7 +257,7 @@ Automated tests: **63 passed, 0 failed, 0 skipped** across the 13 backend tests,
 
 - **Authentication:** Express enforces HS256, minimum 32-byte secret, 15-minute token age, and bounded non-empty `sub`; optional issuer/audience checks are configurable. A live synthetic expired token returned 401; no real token issuer was contacted.
 - **Authorization:** profile queries are scoped to authenticated subjects. A synthetic second subject received 404 for another user's profile; test records were removed.
-- **CORS:** Express uses exact configured origins; a live preflight allowed the configured origin and omitted `Access-Control-Allow-Origin` for an untrusted origin. FastAPI currently has wildcard CORS with credentials enabled in AI-owned [ai-service/app/main.py](ai-service/app/main.py#L79); keep that service private/internal and ask the AI-service owner to restrict CORS before exposing it directly.
+- **CORS:** Express uses exact configured origins; FastAPI is disabled for browser origins by default and accepts only configured exact `AI_CORS_ORIGINS`, without credentials. Compose keeps the AI service private.
 - **Uploads:** one in-memory file, 5 MiB limit, PDF/DOCX allowlist and parser validation. Live unsupported/oversized/corrupt requests were rejected; successful raw bytes are not persisted.
 - **Timeouts and errors:** configured FastAPI timeouts and Mongo server-selection bounds; mocks cover timeout, unavailable service, and malformed responses. Live FastAPI and Mongo outages returned 503 and Mongo recovered after restart.
 - **Logging:** Express omits request URLs, query strings, IPs, headers, and bodies from request logs; server errors log request ID/status/error type only. Review retention and third-party parser logs before production.
@@ -363,7 +365,74 @@ The resume parser tests use `reportlab`; install it only in a development/test e
 
 ## Git and scope notes
 
-- Work remains on `lakshya`; no merge or push was performed. The unpublished local history was rewritten to remove the report-only commit `8f95f34`.
-- The rewritten branch is based on `origin/lakshya` and has not been pushed. The original seven-commit state is retained on local safety branch `safety/lakshya-pre-devintel-cleanup-20261203`.
-- The report-only commit contained no detected credentials or private student data.
+- The previous report's history cleanup and safety-branch notes describe the earlier December 3 session; they are historical.
+- This continuation began from published `origin/lakshya` commit `df33730864abcd5c298eecafc0f783b3d50c9a27`. Changes recorded below were not merged from teammate branches.
 - The resume gateway implementation is recorded in commit `8a9838d` (`feat(backend): complete resume processing gateway`).
+
+## 16 December continuation — failure classification and final verification
+
+This addendum supersedes earlier automated-test counts above. Initial diagnostics identified the following 14 failures:
+
+| Test name and file | Expected behavior | Actual behavior | Root cause / external dependency | Genuine code defect? | Required correction |
+|---|---|---|---|---|---|
+| `test_model_info_endpoint` — `tests/test_api.py` | HTTP 200 with loaded model metadata | HTTP 503 `MODEL_NOT_READY` | Module-global `TestClient(app)` was not entered as a context manager, so FastAPI lifespan never initialized readiness. Approved model artifacts are also required for the expected 200. | Test-harness lifecycle defect; API's fail-closed 503 was correct without readiness. | Use `model_client`, which enters lifespan, and mark as `model_integration`; execute only after model-owner approval/checksums. |
+| `test_recommendation_endpoint_valid_payload` — `tests/test_api.py` | HTTP 200 with IoT recommendations | HTTP 503 `MODEL_NOT_READY` | Same client/lifespan issue; inference also requires the approved model and preprocessor. | Test-harness lifecycle defect; no API defect established. | Context-managed fixture and model-integration marker; approved artifacts remain external. |
+| `test_recommendation_minimal_payload` — `tests/test_api.py` | HTTP 200 using profile defaults | HTTP 503 `MODEL_NOT_READY` | Same client/lifespan issue; model/preprocessor absent or unapproved. | Test-harness lifecycle defect; no API defect established. | Context-managed fixture and model-integration marker; approved artifacts remain external. |
+| `test_recommendation_with_explain_query_param` — `tests/test_api.py` | HTTP 200 with SHAP explanation | HTTP 503 `MODEL_NOT_READY` | Same client/lifespan issue; model, preprocessor, metadata and SHAP dependencies required. | Test-harness lifecycle defect; no API defect established. | Context-managed fixture and model-integration marker; approved artifacts remain external. |
+| `test_recommendation_explain_dedicated_endpoint` — `tests/test_api.py` | HTTP 200 with explanation | HTTP 503 `MODEL_NOT_READY` | Same client/lifespan issue; approved model/SHAP artifacts unavailable. | Test-harness lifecycle defect; no API defect established. | Context-managed fixture and model-integration marker; approved artifacts remain external. |
+| `test_api_explain_endpoint_with_explicit_stack` — `tests/test_api_sprint4.py` | HTTP 200 with explicit-stack explanation | HTTP 503 `MODEL_NOT_READY` | Same module-global client failed to enter lifespan; approved model/SHAP files unavailable. | Test-harness lifecycle defect; no API defect established. | Context-managed fixture and model-integration marker; approved artifacts remain external. |
+| `test_api_explain_endpoint_default_top_stack` — `tests/test_api_sprint4.py` | HTTP 200 with default-stack explanation | HTTP 503 `MODEL_NOT_READY` | Same client/lifespan issue; approved model/SHAP files unavailable. | Test-harness lifecycle defect; no API defect established. | Context-managed fixture and model-integration marker; approved artifacts remain external. |
+| `test_api_recommend_backward_compatibility` — `tests/test_api_sprint4.py` | HTTP 200 with backward-compatible recommendation payload | HTTP 503 `MODEL_NOT_READY` | Same client/lifespan issue; approved model/preprocessor unavailable. | Test-harness lifecycle defect; no API defect established. | Context-managed fixture and model-integration marker; approved artifacts remain external. |
+| `test_api_recommend_with_explain_flag_and_resume_features` — `tests/test_api_sprint4.py` | HTTP 200 with recommendation and explanation | HTTP 503 `MODEL_NOT_READY` | Same client/lifespan issue; approved model/preprocessor/SHAP files unavailable. | Test-harness lifecycle defect; no API defect established. | Context-managed fixture and model-integration marker; approved artifacts remain external. |
+| `test_api_global_feature_importance_endpoint` — `tests/test_api_sprint4.py` | HTTP 200 with global SHAP values | HTTP 503 `MODEL_NOT_READY` | Same client/lifespan issue; approved model and SHAP dependencies unavailable. | Test-harness lifecycle defect; no API defect established. | Context-managed fixture and model-integration marker; approved artifacts remain external. |
+| `test_api_explain_endpoint` — `tests/test_explainability.py` | HTTP 200 with explanation contract | HTTP 503 `MODEL_NOT_READY` | Same module-global client did not enter lifespan; approved model/SHAP files unavailable. | Test-harness lifecycle defect; no API defect established. | Context-managed fixture and model-integration marker; approved artifacts remain external. |
+| `test_evaluate_saved_model_holdout` — `tests/test_evaluation.py` | Holdout metrics from saved model | `FileNotFoundError` for saved model | No owner-approved model bundle is tracked/provisioned. | No implementation defect established; external model dependency. | Supply approved model, preprocessor and matching metadata with provenance/checksums; keep test enabled. |
+| `test_evaluate_saved_model_full_dataset` — `tests/test_evaluation.py` | Full-dataset evaluation from saved model | `FileNotFoundError` for saved model | Same absent approved model bundle. | No implementation defect established; external model dependency. | Supply approved model, preprocessor and matching metadata with provenance/checksums; keep test enabled. |
+| `test_evaluate_saved_model_json_export` — `tests/test_evaluation.py` | Evaluation result exported as JSON | `FileNotFoundError` for saved model | Same absent approved model bundle. | No implementation defect established; external model dependency. | Supply approved model, preprocessor and matching metadata with provenance/checksums; keep test enabled. |
+
+**Artifact provenance:** local ignored joblib/metadata files appeared during earlier diagnosis and were found to have no approved owner provenance. An earlier diagnostic run inadvertently deserialized them before that was recognized. Their test results are not treated as valid model verification. They are not tracked or used in the verification below. Current model-loading code requires three owner-supplied SHA-256 values before deserialization; predictor construction no longer trains a model.
+
+**Changes made in this continuation:** added explicit artifact checksums and fail-closed readiness; constrained resume input reads to 5 MiB plus a sentinel byte; bounded DOCX archive entries/expanded sizes/ratios and validated required structure without extraction; validated finite academic inputs and extracted values; normalized duplicate skills/interests; restricted FastAPI CORS to exact optional origins; propagated gateway request IDs and cancellation/timeout signals; added a CI workflow and regression tests; updated pypdf to 6.21.4. No ERP connector or approved model was fabricated or imported.
+
+### Current verified results
+
+| Area | Result |
+|---|---|
+| Backend Node tests | **15 passed, 0 failed, 0 skipped** |
+| Python artifact-independent tests | **82 passed, 0 failed, 36 deselected** |
+| Model-dependent suite | **36 collected; not run** because approved compatible artifacts/checksums are unavailable |
+| Mock-only AI/API QA selection | **23 passed, 0 failed**; overlaps the artifact-independent suite |
+| Live model / ERP tests | **Not run / externally blocked**; no approved artifacts or trusted ERP connector |
+| Dependency audits | Node `npm audit --omit=dev`: **0 vulnerabilities**; `pip-audit`: **no known vulnerabilities** |
+| Compose and syntax checks | **Passed** with CI-style placeholder environment values |
+| Backend container | **Build passed** with `backend/` as build context |
+| AI container | **Blocked** by Docker outbound TLS timeout to `files.pythonhosted.org`; host package access and Docker DNS worked. No unsafe network workaround was used. |
+| Hosted CI | Workflow added; hosted execution is pending push and is not reported as passed here. |
+| Git hygiene | `git diff --check` passed; final secret/sensitive-file and complete-diff review is required before commit/push. |
+
+The 41-task score remains **37.75/41 = 92.1% overall**, and active Sprint 4 remains **25.75/26 = 99.0%**. No task points are awarded for blocked model/ERP work or the unexecuted hosted workflow.
+
+### Performance qualification
+
+Controlled loopback benchmark used synthetic profiles and mocked resume parsing only; each scenario had zero failures:
+
+| Endpoint | Concurrency | Requests | Avg ms | P95 ms | Requests/sec |
+|---|---:|---:|---:|---:|---:|
+| Authenticated profile GET | 5 | 100 | 9.43 | 30.85 | 478.41 |
+| Authenticated profile GET | 10 | 100 | 11.66 | 22.74 | 835.28 |
+| Authenticated profile GET | 25 | 100 | 24.01 | 81.82 | 950.18 |
+| Authenticated profile GET | 50 | 100 | 38.09 | 62.74 | 1053.14 |
+| Mock-backed resume upload | 5 | 40 | 13.17 | 28.36 | 370.54 |
+| Mock-backed resume upload | 10 | 40 | 18.90 | 24.64 | 516.56 |
+| Mock-backed resume upload | 25 | 40 | 39.40 | 41.31 | 490.10 |
+| Mock-backed resume upload | 50 | 40 | 61.34 | 62.60 | 577.30 |
+
+Across the sample, RSS ranged from 95.4 to 157.4 MiB; CPU time was 1,136.9 ms user and 116.1 ms system. This is not a production SLA or MongoDB/AI capacity result. No bottleneck supported a performance code change.
+
+### Remaining external dependencies
+
+- AI model owner: supply the compatible model, preprocessor, and same-run metadata with provenance and checksums from an out-of-band approved release record.
+- ERP owner: supply API/auth/schema and student-identity mapping; current ERP refresh remains unavailable.
+- Deployment owner: resolve Docker package-CDN network access and provide hosting, TLS, secret-management, backup, and workload targets.
+- GitHub Actions: wait for the hosted workflow result after the branch push.
+- Main-branch proposal: teammate documentation describes a future API contract and main's frontend uses a mock API; neither constitutes approval to merge. No teammate branches were merged.
