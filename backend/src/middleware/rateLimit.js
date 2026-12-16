@@ -10,14 +10,16 @@ function createRateLimit({ windowMs, limit, skipHealth = false }) {
     skip: skipHealth
       ? (req) => req.path === '/health' || req.path.startsWith('/health/')
       : undefined,
-    handler(_req, res) {
+    handler(req, res) {
+      const requestId = req.requestId || randomUUID();
+      res.set('X-Request-Id', requestId);
       res.status(429).json({
         success: false,
         error: {
           code: 'RATE_LIMITED',
           message: 'Too many requests; try again later.',
           details: [],
-          requestId: randomUUID(),
+          requestId,
         },
       });
     },

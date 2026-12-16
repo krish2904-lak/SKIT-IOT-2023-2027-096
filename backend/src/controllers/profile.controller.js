@@ -106,29 +106,47 @@ function validateProfileBody(body) {
     throw apiError('Profile body does not match the editable profile schema', 400, 'VALIDATION_ERROR');
   }
 
-  const skills = body.skills.map((skill) => {
+  const seenSkillNames = new Set();
+  const skills = [];
+  for (const skill of body.skills) {
     if (!skill || typeof skill.name !== 'string' || !skill.name.trim() || skill.name.length > 100) {
       throw apiError('Each skill must have a valid name', 400, 'VALIDATION_ERROR');
     }
-    return {
-      name: skill.name.trim(),
+    const name = skill.name.trim();
+    const key = name.toLowerCase();
+    if (seenSkillNames.has(key)) continue;
+    seenSkillNames.add(key);
+    skills.push({
+      name,
       level: skill.level || 'UNKNOWN',
       source: 'SELF_REPORTED',
       verificationStatus: 'UNVERIFIED',
       updatedAt: new Date(),
-    };
-  });
+    });
+  }
 
-  const interests = body.interests.map((interest, index) => {
+  const seenInterests = new Set();
+  const seenPriorities = new Set();
+  const interests = [];
+  for (const [index, interest] of body.interests.entries()) {
     if (!interest || typeof interest.domain !== 'string' || !interest.domain.trim()) {
       throw apiError('Each interest must have a valid domain', 400, 'VALIDATION_ERROR');
     }
-    return {
-      domain: interest.domain.trim(),
-      priority: interest.priority ?? index + 1,
+    const domain = interest.domain.trim();
+    const domainKey = domain.toLowerCase();
+    const priority = interest.priority ?? index + 1;
+    if (!Number.isInteger(priority) || priority < 1 || seenPriorities.has(priority)) {
+      throw apiError('Interest priorities must be unique positive integers', 400, 'VALIDATION_ERROR');
+    }
+    if (seenInterests.has(domainKey)) continue;
+    seenInterests.add(domainKey);
+    seenPriorities.add(priority);
+    interests.push({
+      domain,
+      priority,
       source: 'STUDENT_SELECTED',
-    };
-  });
+    });
+  }
 
   const preferences = body.preferences;
   if (
@@ -221,13 +239,22 @@ async function uploadResume(req, res) {
   const parsed = await parseResume(req.file, undefined, manualProfile);
   const uploadedAt = new Date();
   const safeName = req.file.originalname.replace(/[\r\n]/g, '').slice(0, 180);
-  const extractedSkills = (parsed.extracted_skills || []).map((skill) => ({
-    name: String(skill.name).trim().slice(0, 100),
-    confidence: null,
-    level: ['beginner', 'intermediate', 'advanced'].includes(String(skill.level).toLowerCase())
-      ? String(skill.level).toUpperCase()
-      : 'UNKNOWN',
-  })).filter((skill) => skill.name);
+  const seenExtractedSkills = new Set();
+  const extractedSkills = (parsed.extracted_skills || [])
+    .map((skill) => ({
+      name: String(skill.name).trim().slice(0, 100),
+      confidence: null,
+      level: ['beginner', 'intermediate', 'advanced'].includes(String(skill.level).toLowerCase())
+        ? String(skill.level).toUpperCase()
+        : 'UNKNOWN',
+    }))
+    .filter((skill) => {
+      if (!skill.name) return false;
+      const key = skill.name.toLowerCase();
+      if (seenExtractedSkills.has(key)) return false;
+      seenExtractedSkills.add(key);
+      return true;
+    });
 
   const resume = await ResumeRecord.create({
     profileId: profileData._id,

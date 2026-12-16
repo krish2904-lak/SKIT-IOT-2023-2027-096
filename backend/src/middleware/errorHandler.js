@@ -13,7 +13,7 @@ const errorCodesByStatus = {
   503: 'SERVICE_UNAVAILABLE',
 };
 
-function errorHandler(error, _req, res, next) {
+function errorHandler(error, req, res, next) {
   if (res.headersSent) {
     return next(error);
   }
@@ -30,7 +30,7 @@ function errorHandler(error, _req, res, next) {
     ? requestedStatus
     : 500;
   const isServerError = statusCode >= 500;
-  const requestId = randomUUID();
+  const requestId = req.requestId || randomUUID();
 
   if (isServerError) {
     console.error(JSON.stringify({

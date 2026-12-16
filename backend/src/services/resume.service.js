@@ -22,8 +22,19 @@ async function parseResume(file, fetchImpl = fetch, manualProfile = {}) {
   if (!file.buffer || file.buffer.length < 1 || file.size < 1) {
     throw serviceError('Resume file must not be empty', 400, 'VALIDATION_ERROR');
   }
-  if (file.size > 5 * 1024 * 1024) {
+  if (file.size > 5 * 1024 * 1024 || file.buffer.length > 5 * 1024 * 1024) {
     throw serviceError('Resume must not exceed 5 MB', 413, 'FILE_TOO_LARGE');
+  }
+  const pdfHeader = file.buffer.subarray(0, 5).toString('latin1');
+  const docxSignature = file.buffer.subarray(0, 4).toString('binary');
+  if (extension === 'pdf' && !pdfHeader.startsWith('%PDF-')) {
+    throw serviceError('Uploaded PDF content is invalid or corrupted', 422, 'VALIDATION_ERROR');
+  }
+  if (extension === 'docx'
+    && docxSignature !== 'PK\u0003\u0004'
+    && docxSignature !== 'PK\u0005\u0006'
+    && docxSignature !== 'PK\u0007\u0008') {
+    throw serviceError('Uploaded DOCX content is invalid or corrupted', 422, 'VALIDATION_ERROR');
   }
 
   const form = new FormData();

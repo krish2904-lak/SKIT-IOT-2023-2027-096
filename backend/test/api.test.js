@@ -89,6 +89,22 @@ test('API rate limiter returns a standard JSON 429 response', async (t) => {
   assert.match(limitedBody.error.requestId, /^[0-9a-f-]{36}$/i);
 });
 
+test('request middleware reuses a safe correlation ID and generates one otherwise', async () => {
+  const invoke = (header) => new Promise((resolve) => {
+    const req = { get: (name) => name.toLowerCase() === 'x-request-id' ? header : undefined };
+    const res = { set(name, value) { this.headerName = name; this.headerValue = value; } };
+    const middleware = require('../src/middleware/requestId');
+    middleware(req, res, () => resolve({ req, res }));
+  });
+
+  const safe = await invoke('test-correlation-123');
+  assert.equal(safe.req.requestId, 'test-correlation-123');
+  assert.equal(safe.res.headerName, 'X-Request-Id');
+
+  const generated = await invoke('bad id containing spaces');
+  assert.match(generated.req.requestId, /^[0-9a-f-]{36}$/i);
+});
+
 test('profile updates cannot assert ERP or resume provenance', () => {
   const profile = validateProfileBody({
     userId: 'attacker-chosen',
@@ -344,7 +360,7 @@ test('resume parser proxy forwards bounded multipart bytes without storing the f
     originalname: 'sample_resume.pdf',
     mimetype: 'application/pdf',
     size: 12,
-    buffer: Buffer.from('%PDF synthetic'),
+    buffer: Buffer.from('%PDF-1.4 synthetic'),
   }, async (_url, init) => {
     capturedName = init.body.get('file').name;
     capturedManualProfile = JSON.parse(init.body.get('manual_profile'));
@@ -384,6 +400,15 @@ test('resume parser proxy forwards bounded multipart bytes without storing the f
   );
   await assert.rejects(
     parseResume({
+      originalname: 'corrupted.pdf',
+      mimetype: 'application/pdf',
+      size: 4,
+      buffer: Buffer.from('not-pdf'),
+    }),
+    { statusCode: 422 }
+  );
+  await assert.rejects(
+    parseResume({
       originalname: 'large.pdf',
       mimetype: 'application/pdf',
       size: 5 * 1024 * 1024 + 1,
@@ -395,8 +420,8 @@ test('resume parser proxy forwards bounded multipart bytes without storing the f
     parseResume({
       originalname: 'resume.pdf',
       mimetype: 'application/pdf',
-      size: 4,
-      buffer: Buffer.from('data'),
+      size: 13,
+      buffer: Buffer.from('%PDF-1.4 data'),
     }, async () => Response.json(makeResumeParseResponse({
       extracted_skills: [],
       extracted_domains: [],
@@ -409,8 +434,8 @@ test('resume parser proxy forwards bounded multipart bytes without storing the f
     parseResume({
       originalname: 'resume.pdf',
       mimetype: 'application/pdf',
-      size: 4,
-      buffer: Buffer.from('data'),
+      size: 13,
+      buffer: Buffer.from('%PDF-1.4 data'),
     }, async () => Response.json(makeResumeParseResponse({
       mapped_features: { feature_1: Number.NaN },
     }))),
@@ -420,8 +445,8 @@ test('resume parser proxy forwards bounded multipart bytes without storing the f
     parseResume({
       originalname: 'resume.pdf',
       mimetype: 'application/pdf',
-      size: 4,
-      buffer: Buffer.from('data'),
+      size: 13,
+      buffer: Buffer.from('%PDF-1.4 data'),
     }, async () => {
       const error = new Error('request aborted');
       error.name = 'AbortError';
@@ -525,7 +550,7 @@ test('resume upload authenticates, stores parsed metadata, and links it to the c
   }));
   const address = server.address();
   const form = new FormData();
-  form.append('file', new Blob(['%PDF synthetic resume'], { type: 'application/pdf' }), 'portfolio.pdf');
+  form.append('file', new Blob(['%PDF-1.4 synthetic resume'], { type: 'application/pdf' }), 'portfolio.pdf');
   const response = await realFetch(`http://127.0.0.1:${address.port}/api/profile/resume`, {
     method: 'POST',
     headers: { authorization: `Bearer ${makeToken()}` },
@@ -546,7 +571,7 @@ test('resume upload authenticates, stores parsed metadata, and links it to the c
 
   profileExists = false;
   const orphanedForm = new FormData();
-  orphanedForm.append('file', new Blob(['%PDF synthetic resume'], { type: 'application/pdf' }), 'portfolio.pdf');
+  orphanedForm.append('file', new Blob(['%PDF-1.4 synthetic resume'], { type: 'application/pdf' }), 'portfolio.pdf');
   const orphanedResponse = await realFetch(`http://127.0.0.1:${address.port}/api/profile/resume`, {
     method: 'POST',
     headers: { authorization: `Bearer ${makeToken()}` },

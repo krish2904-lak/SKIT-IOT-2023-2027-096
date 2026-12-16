@@ -10,10 +10,12 @@ const historyRoutes = require('./routes/history.routes');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 const createRateLimit = require('./middleware/rateLimit');
+const requestId = require('./middleware/requestId');
 
 const app = express();
 
 app.set('trust proxy', env.trustProxyHops);
+app.use(requestId);
 app.use(helmet());
 app.use(cors({ origin: env.corsOrigins }));
 app.use(express.json({ limit: '1mb' }));
