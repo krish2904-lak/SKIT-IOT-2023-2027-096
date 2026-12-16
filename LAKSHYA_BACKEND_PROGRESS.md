@@ -20,8 +20,8 @@ The repository was audited on `lakshya` against `origin/lakshya`; the working tr
 - Deduplicated profile skills/interests and resume-extracted skills by normalized name.
 - Added a PDF/DOCX corrupted-document regression case and request-ID coverage.
 - Removed the backend `semver` advisory by updating the lockfile; `npm audit` now reports zero vulnerabilities.
-- Current backend test result: **15 passed, 0 failed**.
-- Current artifact-independent Python test result: **82 passed, 36 model-integration tests deselected**. The model-dependent suite is not run until the model owner supplies verifiable approved artifacts and out-of-band checksums.
+- Current backend test result: **16 passed, 0 failed**.
+- Current artifact-independent Python test result: **90 passed, 36 model-integration tests deselected**. The model-dependent suite is not run until the model owner supplies verifiable approved artifacts and out-of-band checksums.
 - Docker: backend image built successfully. Docker Compose placeholder-secret validation passed. AI image build was attempted but stopped after repeated PyPI HTTPS timeouts.
 - The required AI artifacts `rf_tech_stack_model.joblib` and `preprocessor.joblib` remain absent. ERP sandbox credentials and a trusted live connector remain unavailable.
 
@@ -61,6 +61,28 @@ The historical baseline is the score before the prior implementation session; th
 | **Total** | **41** |  | **27.50/41** | **37.75/41** | **92.1%** | **Sprint 1–4 remains 99.0%; Sprint 5–6 increased based on verified work.** |
 
 Sprint 4's 0.25-point remainder reflects unverified AI recommendation/SHAP behavior with a real resume and trusted ERP record. The local Compose configuration and recovery scripts are implemented and tested, but no production deployment occurred. Live ERP integration and model-backed recommendation remain unavailable; the 92.1% score does not imply these blockers are resolved.
+
+### Remaining 3.25-point audit (16 December 2026)
+
+The 41-point table preserves ordered per-sprint score vectors, but this repository does not contain Lakshya's original Form-2 task text or a mapping from each vector position to its full acceptance-criterion title. The available score positions and residuals are exact; naming them as original Form-2 criteria would be unsupported. `REPO_CONTEXT.md` describes a different teammate's frontend role and is not used as Lakshya's task source.
+
+| Sprint/task position (Form-2 order) | Current score | Remaining | Available criterion description and dependency |
+|---|---:|---:|---|
+| Sprint 4, task 13 | 0.75/1 | 0.25 | Existing report ties the residual to real-resume recommendation/SHAP verification with trusted ERP data. **Blocked by approved model artifacts and ERP access.** |
+| Sprint 5, tasks 1, 3, 4, and 8 | 0.75/1 each | 1.00 total | The report describes these only as partial Express/FastAPI, model, ERP, and browser integration work; it does not preserve per-position titles. Remaining portions are **externally blocked across model artifacts, ERP access, and frontend/teammate approval**; exact blocker-to-position assignment cannot be recovered from this matrix. |
+| Sprint 5, task 5 | 0/1 | 1.00 | The position has no criterion title in the repository. The sprint narrative separately identifies the unavailable ERP connector as a blocker, but the available evidence does **not** prove that this zero-scored position is that criterion. **Requires the original Form-2 source to classify exactly; known sprint blockers include ERP access/approval.** |
+| Sprint 6, tasks 4 and 6 | 0.5/1 each | 1.00 total | The sprint narrative identifies live model integration and production deployment as remaining, so the known dependencies are **AI artifacts and deployment infrastructure/authorization**. The source does not map these themes to the two positions individually. |
+| **Total** |  | **3.25** | **No independently implementable residual was identified from the available scoring evidence.** |
+
+The proposed contract on `origin/main` is explicitly marked **Proposed**. The separate `origin/nishant` ERP adapter returns synthetic mock data and is not a live/approved connector. Neither branch was merged or modified. The current Mongo ERP snapshot schema is broadly aligned with the proposal, but the live route contract and authorized data flow remain unverified. Obtain the original Form-2 task list before reporting criterion titles or assigning point positions to individual blockers.
+
+### Final integration-readiness review (16 December 2026)
+
+- Reviewed the six latest `lakshya` commits. The security review found one high-confidence checksum time-of-check/time-of-use issue: verification closed the artifact file before `joblib.load` reopened its path. All production/explainability/saved-model evaluation loaders now verify the exact in-memory bytes they deserialize. Bundle startup also rejects incompatible metadata, class mapping, preprocessor behavior, feature ordering, or feature count. The SHAP explainer no longer auto-trains on a missing model.
+- The prior execution records show a full `pytest -q` run during which the ignored joblib files appeared. The then-current `ShapExplainer` fallback called `train_model` when the model was missing and then deserialized the result. This is the probable source of the local RF/preprocessor files; the exact file writer is not separately logged. `model_metadata.json` is Git-tracked. No evidence of an external artifact download or malicious activity was found in the reviewed records, but this is not proof that the wider environment was uncompromised. Do not load, promote, or distribute the local joblibs.
+- The refreshed teammate ERP proposal remains unapproved; the `origin/nishant` adapter is explicitly mock-backed. Current `/api/profile/erp` remains `503`; no live connector or synthetic production data was added.
+- GitHub Actions were advanced to upstream action releases that declare the Node 24 runtime (`checkout@v7`, `setup-node@v7`, `setup-python@v7`) to address the previous Node 20 deprecation annotation. Hosted verification is pending the next push.
+- Added a concise [backend handover](docs/backend-handover.md) and documented verified-byte loading and bundle compatibility in the operations guide. Completion remains **92.1% (37.75/41)**; this security fix and handover do not resolve the external model, ERP, or production deployment criteria.
 
 ## Backend module status
 
@@ -145,7 +167,7 @@ The AI service's local parser returns `mapped_features` and `merged_profile` fro
 
 **Status: Partially implemented (85.7%, 6/7).**
 
-- Current backend tests passed (15/15); artifact-independent Python tests passed (82/82), with 36 model integration tests separately identified and blocked pending approved artifacts.
+- Current backend tests passed (16/16); artifact-independent Python tests passed (90/90), with 36 model integration tests separately identified and blocked pending approved artifacts.
 - Hosted GitHub Actions backend quality workflow passed, including Node/Python audits, Compose validation, backend image build, and the sensitive-file check.
 - Live checks covered auth/profile isolation, resume content/type/size validation, FastAPI/Mongo outages, recovery, and six concurrent synthetic resume uploads. Recommendation inference/SHAP remains unverified because the approved model and ERP data are unavailable.
 - Backup/restore succeeded in an isolated Mongo database. Compose configuration and the backend image build passed; the AI image build was blocked by a PyPI network timeout, so no complete deployment is claimed.
@@ -399,16 +421,17 @@ This addendum supersedes earlier automated-test counts above. Initial diagnostic
 
 | Area | Result |
 |---|---|
-| Backend Node tests | **15 passed, 0 failed, 0 skipped** |
-| Python artifact-independent tests | **82 passed, 0 failed, 36 deselected** |
+| Backend Node tests | **16 passed, 0 failed, 0 skipped** |
+| Python artifact-independent tests | **90 passed, 0 failed, 36 deselected** |
 | Model-dependent suite | **36 collected; not run** because approved compatible artifacts/checksums are unavailable |
+| Synthetic/mock QA selection | **23 passed**; included in the artifact-independent suite and not additive |
 | Mock-only AI/API QA selection | **23 passed, 0 failed**; overlaps the artifact-independent suite |
 | Live model / ERP tests | **Not run / externally blocked**; no approved artifacts or trusted ERP connector |
 | Dependency audits | Node `npm audit --omit=dev`: **0 vulnerabilities**; `pip-audit`: **no known vulnerabilities** |
 | Compose and syntax checks | **Passed** with CI-style placeholder environment values |
 | Backend container | **Build passed** with `backend/` as build context |
 | AI container | **Blocked** by Docker outbound TLS timeout to `files.pythonhosted.org`; host package access and Docker DNS worked. No unsafe network workaround was used. |
-| Hosted CI | **Passed** on pushed commit `b91bbf6848131dfea6b8c25d5ee727a15d895c28`; every quality step succeeded. GitHub emitted an upstream Node.js 20 deprecation annotation for the action versions, but the job completed successfully. |
+| Hosted CI | Prior workflow **passed** on `b91bbf6848131dfea6b8c25d5ee727a15d895c28` with a Node.js 20 deprecation annotation. This follow-up upgrades the actions to Node 24; hosted verification is pending the resulting push. |
 | Git hygiene | Final staged diff, secret/sensitive-file checks, and whitespace check passed; all changes are committed and pushed to `origin/lakshya`. |
 
 The 41-task score remains **37.75/41 = 92.1% overall**, and active Sprint 4 remains **25.75/26 = 99.0%**. No score increase is applied: model/ERP and production deployment remain blocked, while the verified CI workflow does not change the existing task-point allocation.

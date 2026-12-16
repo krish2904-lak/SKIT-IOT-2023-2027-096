@@ -25,6 +25,8 @@ The Node API is published only on `127.0.0.1:${BACKEND_HOST_PORT}` for a local r
 
 The service expects these matching artifacts under `model/saved_models/`: `rf_tech_stack_model.joblib` (the joblib dictionary containing `model`, `classes`, and `feature_names`), `preprocessor.joblib`, and same-run `model_metadata.json`. The currently recorded model version is `1.0.0-rf`; no owner-approved bundle is tracked in this branch. All three files and matching, owner-supplied SHA-256 values are required before the service deserializes model files or `/ready` reports ready. Configure `MODEL_ARTIFACT_SHA256`, `PREPROCESSOR_ARTIFACT_SHA256`, and `MODEL_METADATA_SHA256` from the model owner's approved release record. Never derive approval from hashes of unverified local files.
 
+The loader verifies each artifact's checksum over the exact in-memory bytes subsequently passed to `joblib`; replacing a path after verification cannot change the bytes being deserialized. It also requires a compatible 48-feature schema, exact preprocessor feature ordering, and matching model/metadata classes. Missing, mismatched, or incompatible artifacts fail closed. Model loading and SHAP initialization do not train models automatically.
+
 The repo-wide Python tests distinguish model integration tests with `model_integration`. Run artifact-independent tests with:
 
 ```bash
@@ -37,7 +39,7 @@ Run the model-dependent suite only after the owner-approved artifacts, provenanc
 pytest -q -m model_integration
 ```
 
-The FastAPI service validates checksums before it calls `joblib`; missing or mismatched checksums keep readiness and inference at `503 MODEL_NOT_READY`. Training is never triggered by application startup or predictor construction.
+The FastAPI service returns `503 MODEL_NOT_READY` for missing or unverified artifacts. Training is an explicit model-owner operation; application startup, predictor construction, explainers, and saved-model evaluation do not train models.
 
 DOCX uploads are inspected without extracting files to disk. The parser enforces archive member-count, per-member and aggregate expanded-size, and compression-ratio bounds, and requires the standard document parts. PDF input must have a header and a trailing EOF marker, and pypdf parses the actual structure. Resume uploads remain capped at 5 MiB.
 
@@ -64,6 +66,8 @@ Production deployment still requires a secret manager, an approved external TLS/
 - Synthetic, mock-backed local benchmark results are recorded in the weekly report; these do not represent MongoDB, real AI inference, ERP, or production performance.
 - FastAPI CORS is disabled by default; direct browser access requires an exact-origin `AI_CORS_ORIGINS` allowlist. Express-to-FastAPI server-side calls do not require CORS.
 - The hosted backend quality workflow passed on commit `b91bbf6848131dfea6b8c25d5ee727a15d895c28`; model-dependent tests remained excluded pending approved artifacts.
+- Final readiness follow-up: **90 artifact-independent Python tests passed**, **36 model-dependent tests were collected but not run**, and **16 backend Node tests passed**, including a regression that keeps ERP refresh at 503 with the common error envelope. The synthetic/mock QA selection passed 23 tests and overlaps the Python total. Python dependency audit and Compose validation passed; the backend image built locally.
+- Model loading now verifies and deserializes the same in-memory artifact bytes and checks class, feature-order, preprocessor, and metadata compatibility. The unapproved local joblib files were not accessed by these tests. Hosted verification of the Node 24 action upgrade is pending; the AI image remains blocked by the previously observed Docker TLS timeout.
 
 ## MongoDB backup
 

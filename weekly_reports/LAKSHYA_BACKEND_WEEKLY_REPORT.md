@@ -85,6 +85,29 @@ Across the sample, process RSS increased from 95.4 MiB to 157.4 MiB; observed CP
 4. **Frontend maintainer:** approve adding `"node"` to `frontend/tsconfig.app.json`'s `compilerOptions.types`.
 5. After dependencies arrive, run live recommendation/SHAP tests, full-stack deployment, automated live integration, scheduled backup/restore, and workload-scale testing.
 
+### 16 December final integration-readiness follow-up
+
+- Reviewed the six latest commits and refreshed remote branch information without merging teammate work. The exact remaining point arithmetic is **0.25 (Sprint 4 task position 13) + 2.00 (Sprint 5) + 1.00 (Sprint 6) = 3.25 points**. The repository has ordered score vectors but not the original Form-2 task titles, so exact names and per-position blocker mapping are explicitly left unresolved rather than invented. See the [progress audit](../LAKSHYA_BACKEND_PROGRESS.md).
+- Fixed the checksum time-of-check/time-of-use flaw: production model, SHAP, and saved-model evaluation paths now verify the exact in-memory bytes they deserialize. Bundle validation enforces 48 ordered features, preprocessor agreement, class mapping, and required model metadata. SHAP no longer auto-trains a missing model. Added race, compatibility, fail-closed readiness, and no-auto-training regressions.
+- Added an authenticated Express regression proving ERP refresh continues to return `503 SERVICE_UNAVAILABLE` with the shared request-ID error envelope.
+- Investigated the earlier artifact incident without opening the local joblibs. Execution history shows they appeared during a model-dependent `pytest` run; the old SHAP fallback could train and then deserialize them, making this the probable source. The tracked metadata file has Git provenance. No external download or malicious activity was found in the records reviewed; this does not prove the wider environment was uncompromised.
+- Reviewed the proposed ERP material on refreshed teammate refs: `origin/main`'s contract is explicitly **Proposed**; `origin/nishant` contains synthetic mock data, not a live approved connector. Current ERP refresh stays HTTP 503. The [backend handover](../docs/backend-handover.md) records the required owner approvals and acceptance checklist.
+- Upgraded `actions/checkout`, `actions/setup-node`, and `actions/setup-python` to current releases declaring the Node 24 runtime. Local compatibility is confirmed from upstream action metadata; the hosted workflow result for this change is pending push.
+
+| Final follow-up check | Result |
+|---|---|
+| Backend Node tests | **16 passed, 0 failed, 0 skipped** |
+| Artifact-independent Python suite | **90 passed, 0 failed; 36 model-integration tests deselected** |
+| Model-dependent suite | **36 collected; not run** because approved compatible artifacts/checksums are unavailable |
+| Synthetic/mock QA selection | **23 passed**; overlaps the artifact-independent suite |
+| Dependency audits | Node `npm audit --omit=dev`: **0 vulnerabilities**; `pip-audit`: **no known vulnerabilities** |
+| Compose configuration | **Passed** with CI-style placeholder environment values |
+| Backend Docker image | **Built successfully** |
+| AI Docker image | **Not retried**; remains blocked by the previously established Docker TLS timeout to `files.pythonhosted.org` |
+| Full-stack/live ERP/model deployment | **Not run**; external approvals and artifacts are unavailable |
+
+The Python suite emitted one Starlette warning about the deprecated `httpx` integration in `TestClient`; no test failed.
+
 ## Progress score
 
 Sprint 1–4 remains **99.0%** (25.75/26 task points). Overall assigned work across all six sprints moved from **86.6%** (35.5/41) to **92.1%** (37.75/41) based only on independent backend work implemented and verified here. This task-based score is not a production-readiness percentage. See [the detailed progress report](../LAKSHYA_BACKEND_PROGRESS.md).
