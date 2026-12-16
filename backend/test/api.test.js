@@ -64,6 +64,32 @@ test('bearer authentication rejects missing, expired, and malformed claims', asy
   assert.equal((await invoke(makeToken())).userId, 'user-42');
 });
 
+test('ERP refresh remains unavailable until a trusted connector is configured', async (t) => {
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise((resolve) => {
+    server.close(resolve);
+    server.closeAllConnections();
+  }));
+  const address = server.address();
+  const response = await realFetch(`http://127.0.0.1:${address.port}/api/profile/erp`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${makeToken()}`,
+      'content-type': 'application/json',
+      'x-request-id': 'erp-refresh-request-123',
+    },
+    body: JSON.stringify({ syncMode: 'REFRESH' }),
+  });
+  const body = await response.json();
+
+  assert.equal(response.status, 503);
+  assert.equal(body.success, false);
+  assert.equal(body.error.code, 'SERVICE_UNAVAILABLE');
+  assert.equal(body.error.requestId, 'erp-refresh-request-123');
+  assert.equal(response.headers.get('x-request-id'), 'erp-refresh-request-123');
+});
+
 test('API rate limiter returns a standard JSON 429 response', async (t) => {
   const limitedApp = express();
   limitedApp.use(createRateLimit({ windowMs: 60_000, limit: 2 }));
