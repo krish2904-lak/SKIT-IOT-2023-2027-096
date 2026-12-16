@@ -53,6 +53,43 @@ def get_model_info() -> Dict[str, Any]:
         }
 
 
+@router.get("/api/v1/model/info", tags=["Model"])
+def get_gateway_model_info() -> Dict[str, Any]:
+    """
+    Gateway-facing model status endpoint returning model version, feature count,
+    and supported technology stack list.
+    """
+    stack_list = [
+        {
+            "id": meta["id"],
+            "stack_code": meta["stack_code"],
+            "title": meta["title"],
+            "category": meta["category"],
+        }
+        for meta in TECH_STACK_CATALOG.values()
+    ]
+    try:
+        predictor = TechStackPredictor.get_instance()
+        return {
+            "status": "ready",
+            "model_version": predictor.metadata.get("model_version", "1.0.0-rf"),
+            "model_type": predictor.metadata.get("model_type", "RandomForestClassifier"),
+            "feature_count": len(predictor.feature_names),
+            "num_features": len(predictor.feature_names),
+            "stack_list": stack_list,
+            "target_classes": predictor.classes,
+            "metrics": predictor.metadata.get("metrics", {}),
+        }
+    except Exception as e:
+        return {
+            "status": "not_loaded",
+            "model_version": None,
+            "feature_count": 48,
+            "stack_list": stack_list,
+            "error": str(e),
+        }
+
+
 @router.get("/api/v1/tech-stacks", tags=["Catalog"])
 def get_available_tech_stacks() -> Dict[str, Any]:
     """Returns the catalog of all 7 supported technology stack categories and details."""

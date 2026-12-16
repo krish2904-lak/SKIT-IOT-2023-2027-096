@@ -44,6 +44,10 @@ class Settings:
             else [o.strip() for o in raw_origins.split(",") if o.strip()]
         )
 
+        # HTTP request size limits (6 MB raw body allows 5 MB resume upload + multipart headers)
+        self.max_request_body_bytes: int = int(os.getenv("MAX_REQUEST_BODY_BYTES", str(6 * 1024 * 1024)))
+        self.max_resume_file_bytes: int = 5 * 1024 * 1024
+
         # ERP integration mode ('mock' when real college ERP API credentials are absent)
         self.erp_mode: str = os.getenv("ERP_MODE", "mock")
         self.erp_api_url: str = os.getenv("ERP_API_URL", "")
