@@ -5,11 +5,25 @@
 | Project | AI Based Student Tech-Stack Recommendation with ERP Integration |
 | Project ID | F-096 |
 | Role | Backend Development and System Integration |
-| Audit date | 3 December 2026 |
+| Audit date | 16 December 2026 |
 | Branch | `lakshya` |
 | Repository | `krish2904-lak/SKIT-IOT-2023-2027-096` |
 
 ## Executive summary
+
+## 14–16 December 2026 verification and hardening
+
+The latest repository state was audited on `lakshya` against `origin/lakshya`; the working tree was clean before this session. Work was not merged from `main` or teammate branches.
+
+- Added a consistent `X-Request-Id` and request-correlation error/rate-limit behavior.
+- Added PDF/DOCX magic-byte validation and the 5 MB buffer-size guard.
+- Deduplicated profile skills/interests and resume-extracted skills by normalized name.
+- Added a PDF/DOCX corrupted-document regression case and request-ID coverage.
+- Removed the backend `semver` advisory by updating the lockfile; `npm audit` now reports zero vulnerabilities.
+- Backend test result: **14 passed, 0 failed**.
+- Python test result: **85 passed, 14 failed**. The 14 failures require the missing serialized model artifact set or live model readiness; they are not bypassed.
+- Docker: backend image built successfully. Docker Compose placeholder-secret validation passed. AI image build was attempted but stopped after repeated PyPI HTTPS timeouts.
+- The required AI artifacts `rf_tech_stack_model.joblib` and `preprocessor.joblib` remain absent. ERP sandbox credentials and a trusted live connector remain unavailable.
 
 The Express gateway, authenticated profile APIs, MongoDB models, FastAPI recommendation adapter, frontend API client, and resume upload route were already present on `lakshya`. The main Sprint 4 integration gaps were that the gateway did not send the saved manual profile to FastAPI, discarded the 48-feature map, and recommendation input allowed conflicting resume skills/counts to override or duplicate manual data.
 

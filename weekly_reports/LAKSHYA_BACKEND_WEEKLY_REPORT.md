@@ -3,11 +3,20 @@
 | Field | Value |
 |---|---|
 | Project | F-096 — AI Based Student Tech-Stack Recommendation with ERP Integration |
-| Reporting date | 3 December 2026 |
+| Reporting date | 16 December 2026 |
 | Assigned role | Backend Development and System Integration |
 | Branch | `lakshya` |
 
 ## Work completed
+
+### 14–16 December 2026 update
+
+- Audited the latest `lakshya` branch and confirmed the repository remote, Git identity, and branch tracking.
+- Added consistent request-correlation IDs across normal responses, errors, and rate-limit responses.
+- Added PDF header and DOCX ZIP-signature validation before forwarding resume bytes.
+- Added duplicate normalization for profile skills/interests and resume-extracted skills.
+- Fixed the backend's transitive `semver` advisory and verified a zero-vulnerability npm audit.
+- Added focused Node.js regressions for correlation IDs and corrupted resume content.
 
 - Added Express per-IP API and resume-upload rate limits, production secret/CORS validation, optional JWT issuer/audience checks, proxy-hop validation, and privacy-preserving request/error logging.
 - Added `/api/health/live` and `/api/health/ready`. FastAPI now checks for the approved model artifact set at startup and returns explicit `503 MODEL_NOT_READY` responses instead of invoking predictor auto-training when artifacts are missing.
@@ -20,7 +29,8 @@
 
 | Check | Result |
 |---|---|
-| Backend automated tests | **13 passed, 0 failed, 0 skipped** |
+| Backend automated tests | **14 passed, 0 failed, 0 skipped** (16 December 2026 rerun) |
+| Python automated suite | **85 passed, 14 failed, 0 skipped**; 14 failures are model-artifact-dependent 503/evaluation cases because the two required joblib files are absent |
 | AI readiness/resume/schema/preprocessing tests | **27 passed, 0 failed, 0 skipped**; one Starlette/httpx deprecation warning |
 | Mock-based AI/API QA contracts | **23 passed, 0 failed, 0 skipped** |
 | Total automated tests executed | **63 passed, 0 failed, 0 skipped** |
