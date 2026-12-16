@@ -139,12 +139,15 @@ Recommendation Response (JSON matching Frontend & Gateway contracts)
 
 ## 9. FastAPI Microservice Integration
 
-The inference engine is exposed via RESTful endpoints in `ai-service/app/main.py`:
-- `GET /health`: Basic health check.
-- `GET /api/v1/model-info`: Status, metrics, feature count, and model version.
+The inference engine is exposed via modular RESTful endpoints in `ai-service/app/`:
+- `GET /health`: Baseline service liveness check (`{"status": "ok", "service": "ai-service"}`).
+- `GET /api/v1/health/details`: Extended status including SQLite DB connectivity and ERP adapter mode.
+- `GET /api/v1/model/info` (and legacy `GET /api/v1/model-info`): Model version, `feature_count` (48), `stack_list` (7 stacks), and evaluation metrics.
 - `GET /api/v1/tech-stacks`: Full catalog of 7 technology stacks, component technologies, and 3-phase roadmaps.
-- `POST /api/v1/recommend`: Accepts student profile, returns top-K ranked recommendations, match scores, why-recommended snippets, and 3-phase learning roadmaps.
-- `POST /api/v1/explain`: Accepts student profile and optional stack code, returning transparent feature attributions (SHAP weights), positive drivers, bridgeable gaps with remedies, and learning prerequisites.
+- `POST /api/v1/recommend`: Accepts student profile, returns top-K ranked recommendations, match scores, TF-IDF similarity scores, matched/missing skills, next-to-learn items, why-recommended snippets, and 3-phase learning roadmaps (`?explain=true` attaches TreeSHAP attributions).
+- `POST /api/v1/explain` & `GET /api/v1/explain/global-importance`: Detailed TreeSHAP explanations (`StackExplanation` contract) and global mean absolute SHAP feature ranking.
+- `POST /api/v1/resume/extract` & `POST /api/v1/recommend/from-resume`: In-memory `.pdf`/`.docx`/`.txt`/pasted-text resume extraction (5 MB limit) and end-to-end recommendation.
+- OpenAPI 3.x specification exported to `docs/openapi.json` (regenerate via `python scripts/export_openapi.py`); gateway guide documented in `docs/integration-guide-node-gateway.md`.
 
 ```bash
 # Start FastAPI AI Service (from repository root)

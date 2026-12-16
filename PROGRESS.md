@@ -3,18 +3,24 @@
 **Project:** F-096 "AI Based Tech-Stack Recommendation with ERP Integration"  
 **Branch:** `nishant`  
 **Role:** Nishant Kumawat (Backend & AI/ML Core Lead)  
-**Date:** 9 December 2026 (Sprint 4: 01/11/26 – 02/01/27)  
+**Date:** 16 December 2026 (Sprint 4: 01/11/26 – 02/01/27)  
 
 ---
 
 ## 1. Executive Summary
 
-Both the **FastAPI Backend Architecture** (`ai-service/`) and the **AI/ML Core Engine** (`model/`) have been audited, bug-fixed, synchronized with `origin/main` QA & deployment updates, documented, and verified end-to-end.
+Both the **FastAPI Backend Architecture** (`ai-service/`) and the **AI/ML Core Engine** (`model/`) have been audited, synchronized with `origin/main` QA & deployment updates, prepared for **Sprint 5 Node.js Gateway Handover**, documented, and verified end-to-end.
 
-- **Pytest Suite:** **135 passed, 0 failed** (`pytest -v`).
-- **QA Suite (`tests/run_all_qa_tests.py`):** **53/53 passed** (100% pass rate).
+- **Pytest Suite:** **142 passed, 0 failed** (`pytest -v`).
+- **QA Suite (`tests/run_all_qa_tests.py`):** **55/55 passed** (100% pass rate).
 - **Deployment Smoke Verifier (`scripts/verify_deployment.py --mode=inprocess`):** Passed.
 - **5-Fold Cross-Validation (`model.training.evaluate --cv`):** Mean Accuracy `1.0000 (+/- 0.0000)`, Mean Macro F1 `1.0000 (+/- 0.0000)` on the synthetic dataset.
+
+### Sprint 5 Handover Prep (16 December 2026)
+- Exported FastAPI OpenAPI schema (`24 paths`) to `docs/openapi.json` via `scripts/export_openapi.py`.
+- Added gateway-facing `GET /api/v1/model/info` returning `model_version`, `feature_count` (48), and `stack_list` (7 stacks).
+- Verified CORS configuration, added global 6 MB HTTP request-size limit middleware returning 413 (`FILE_TOO_LARGE`), and standardized error responses (`detail` preserved + structured `error: {code, message, status}`).
+- Added `docs/integration-guide-node-gateway.md`, `docs/run-with-docker.md`, and `tests/test_sprint5_handover.py` (5 passing tests).
 
 ---
 
