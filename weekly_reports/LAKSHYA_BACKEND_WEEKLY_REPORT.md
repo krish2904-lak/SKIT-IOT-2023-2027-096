@@ -91,14 +91,15 @@ Sprint 1–4 remains **99.0%** (25.75/26 task points). Overall assigned work acr
 
 ## Commits and Git state
 
-Continuation commits (all pushed to `origin/lakshya`):
+Implementation, test, CI, and initial report commits (pushed to `origin/lakshya`):
 
 - `6aaf42b` — `fix(backend): harden service reliability and resume validation`
 - `4fd2f27` — `test(backend): isolate model-dependent integration suite`
 - `c9bdf27` — `ci(backend): automate backend quality verification`
 - `b91bbf6` — `docs(backend): update December weekly progress`
+- `c5bbc31` — `docs(backend): record hosted CI verification`
 
-The local and remote branch heads matched at `b91bbf6848131dfea6b8c25d5ee727a15d895c28` after the push.
+The hosted workflow passed at `b91bbf6848131dfea6b8c25d5ee727a15d895c28`; the CI-result documentation commit `c5bbc31e0ef4017bb7f9386e7b47370074acb7d8` was pushed afterward, and local/remote heads matched at that revision.
 
 Earlier branch work already present before this continuation:
 
