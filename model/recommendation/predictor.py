@@ -47,11 +47,9 @@ class TechStackPredictor:
         return cls._instance
 
     def _load_artifacts(self) -> None:
-        """Loads serialized model, preprocessor, and metadata from disk, auto-training if missing."""
+        """Loads serialized model artifacts; training is an explicit model-owner operation."""
         if not self.model_path.exists():
-            print(f"[TechStackPredictor] Model artifact not found at {self.model_path}. Triggering initial training...")
-            from model.training.train import train_model
-            train_model(output_dir=self.model_dir)
+            raise FileNotFoundError(f"Trained model not found at {self.model_path}.")
 
         artifacts = joblib.load(self.model_path)
         self.model = artifacts["model"]

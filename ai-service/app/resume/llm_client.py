@@ -65,11 +65,6 @@ class LLMResumeExtractor:
         """Returns True if an API key is configured."""
         return bool(self.api_key and self.api_key.strip())
 
-    def _get_http_client(self) -> httpx.Client:
-        if self._http_client is not None:
-            return self._http_client
-        return httpx.Client(timeout=20.0)
-
     def extract(self, resume_text: str) -> ResumeExtractionResult:
         """
         Extracts structured skill profile from resume text.
@@ -132,8 +127,15 @@ class LLMResumeExtractor:
         # Filter out None values
         payload = {k: v for k, v in payload.items() if v is not None}
 
-        client = self._get_http_client()
-        response = client.post(endpoint, json=payload, headers=headers)
+        client = self._http_client
+        owns_client = client is None
+        if client is None:
+            client = httpx.Client(timeout=20.0)
+        try:
+            response = client.post(endpoint, json=payload, headers=headers)
+        finally:
+            if owns_client:
+                client.close()
         response.raise_for_status()
 
         data = response.json()

@@ -36,7 +36,7 @@ def merge_resume_with_manual(
     # First add all manual skills (they take precedence)
     for skill_item in manual_skills:
         if isinstance(skill_item, dict):
-            s_name = str(skill_item.get("name", "")).strip().lower()
+            s_name = str(skill_item.get("name", "")).strip().casefold()
             s_level = str(skill_item.get("level", "intermediate")).strip().lower()
             s_source = skill_item.get("source", "SELF_REPORTED")
         else:
@@ -55,15 +55,15 @@ def merge_resume_with_manual(
     # Next add resume skills ONLY if not already declared in manual input
     for r_skill in extracted.skills:
         if isinstance(r_skill, ExtractedSkill):
-            r_name = r_skill.name.strip().lower()
+            r_name = r_skill.name.strip().casefold()
             r_level = r_skill.level.strip().lower()
             r_source = r_skill.source or "RESUME_PARSED"
         elif isinstance(r_skill, dict):
-            r_name = str(r_skill.get("name", "")).strip().lower()
+            r_name = str(r_skill.get("name", "")).strip().casefold()
             r_level = str(r_skill.get("level", "intermediate")).strip().lower()
             r_source = r_skill.get("source", "RESUME_PARSED")
         else:
-            r_name = str(r_skill).strip().lower()
+            r_name = str(r_skill).strip().casefold()
             r_level = "intermediate"
             r_source = "RESUME_PARSED"
 
@@ -79,10 +79,17 @@ def merge_resume_with_manual(
     manual_interests = manual.get("interests", [])
     if isinstance(manual_interests, str):
         manual_interests = [i.strip() for i in manual_interests.split(",") if i.strip()]
-    merged_interests = list(manual_interests)
-    for domain in extracted.domains:
-        if domain not in merged_interests:
-            merged_interests.append(domain)
+    merged_interests: List[str] = []
+    seen_domains: set = set()
+    for domain in [*manual_interests, *extracted.domains]:
+        if not isinstance(domain, str) or not domain.strip():
+            continue
+        normalized = domain.strip()
+        key = normalized.casefold()
+        if key in seen_domains:
+            continue
+        seen_domains.add(key)
+        merged_interests.append(normalized)
 
     # 3. Merge Projects Completed (Manual specified count > 0 wins, otherwise resume count)
     manual_projects = manual.get("projects_completed")
@@ -132,6 +139,12 @@ def merge_resume_with_manual(
     # Transform to 48-feature vector
     feature_vector = preprocessor.transform_single(merged_profile)
     feature_names = preprocessor.get_feature_names()
+    if (
+        feature_vector.shape != (preprocessor.num_features,)
+        or not np.isfinite(feature_vector).all()
+        or np.any((feature_vector < 0.0) | (feature_vector > 1.0))
+    ):
+        raise ValueError("Mapped resume features must be finite values between 0 and 1.")
     mapped_features = {
         feat_name: round(float(val), 4)
         for feat_name, val in zip(feature_names, feature_vector)

@@ -19,7 +19,13 @@ app.use(requestId);
 app.use(helmet());
 app.use(cors({ origin: env.corsOrigins }));
 app.use(express.json({ limit: '1mb' }));
-app.use(morgan(':method :status :response-time ms'));
+app.use(morgan((tokens, req, res) => JSON.stringify({
+  event: 'http_request',
+  requestId: req.requestId,
+  method: tokens.method(req, res),
+  statusCode: Number(tokens.status(req, res)),
+  responseTimeMs: Number(tokens['response-time'](req, res)),
+})));
 app.use('/api', createRateLimit({
   windowMs: env.apiRateLimitWindowMs,
   limit: env.apiRateLimitMax,

@@ -4,7 +4,7 @@ Defines request payloads and response contracts aligned with the project specifi
 """
 
 from typing import List, Optional, Dict, Any, Union
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, FiniteFloat
 
 
 class StudentSkillInput(BaseModel):
@@ -14,20 +14,20 @@ class StudentSkillInput(BaseModel):
 
 
 class AcademicScoresInput(BaseModel):
-    web_technologies: Optional[float] = Field(70.0, ge=0.0, le=100.0)
-    dbms: Optional[float] = Field(70.0, ge=0.0, le=100.0)
-    dsa: Optional[float] = Field(70.0, ge=0.0, le=100.0)
-    iot_embedded: Optional[float] = Field(70.0, ge=0.0, le=100.0)
-    ml_math: Optional[float] = Field(70.0, ge=0.0, le=100.0)
-    cloud_computing: Optional[float] = Field(70.0, ge=0.0, le=100.0)
-    operating_systems: Optional[float] = Field(70.0, ge=0.0, le=100.0)
+    web_technologies: Optional[FiniteFloat] = Field(70.0, ge=0.0, le=100.0)
+    dbms: Optional[FiniteFloat] = Field(70.0, ge=0.0, le=100.0)
+    dsa: Optional[FiniteFloat] = Field(70.0, ge=0.0, le=100.0)
+    iot_embedded: Optional[FiniteFloat] = Field(70.0, ge=0.0, le=100.0)
+    ml_math: Optional[FiniteFloat] = Field(70.0, ge=0.0, le=100.0)
+    cloud_computing: Optional[FiniteFloat] = Field(70.0, ge=0.0, le=100.0)
+    operating_systems: Optional[FiniteFloat] = Field(70.0, ge=0.0, le=100.0)
 
 
 class StudentProfileRequest(BaseModel):
     student_id: Optional[str] = Field("SKIT/STUDENT/001", description="Student ERP roll or ID")
     branch: Optional[str] = Field("CSE (IoT)", description="Academic branch")
     semester: Optional[int] = Field(6, ge=1, le=8)
-    cgpa: Optional[float] = Field(7.5, ge=0.0, le=10.0)
+    cgpa: Optional[FiniteFloat] = Field(7.5, ge=0.0, le=10.0)
     academic_scores: Optional[AcademicScoresInput] = Field(default_factory=AcademicScoresInput)
     skills: Optional[List[Union[StudentSkillInput, str]]] = Field(
         default_factory=list,

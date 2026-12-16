@@ -135,10 +135,13 @@ function validateProfileBody(body) {
     const domain = interest.domain.trim();
     const domainKey = domain.toLowerCase();
     const priority = interest.priority ?? index + 1;
-    if (!Number.isInteger(priority) || priority < 1 || seenPriorities.has(priority)) {
-      throw apiError('Interest priorities must be unique positive integers', 400, 'VALIDATION_ERROR');
+    if (!Number.isInteger(priority) || priority < 1) {
+      throw apiError('Interest priorities must be positive integers', 400, 'VALIDATION_ERROR');
     }
     if (seenInterests.has(domainKey)) continue;
+    if (seenPriorities.has(priority)) {
+      throw apiError('Interest priorities must be unique positive integers', 400, 'VALIDATION_ERROR');
+    }
     seenInterests.add(domainKey);
     seenPriorities.add(priority);
     interests.push({
@@ -236,7 +239,10 @@ async function uploadResume(req, res) {
     ? await ERPRecord.findOne({ _id: profileData.erpRecordId, profileId: profileData._id })
     : null;
   const manualProfile = buildModelRequest(profileData, plain(erpRecord), null, {});
-  const parsed = await parseResume(req.file, undefined, manualProfile);
+  const parsed = await parseResume(req.file, undefined, manualProfile, {
+    signal: req.signal,
+    requestId: req.requestId,
+  });
   const uploadedAt = new Date();
   const safeName = req.file.originalname.replace(/[\r\n]/g, '').slice(0, 180);
   const seenExtractedSkills = new Set();

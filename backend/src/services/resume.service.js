@@ -7,7 +7,7 @@ function serviceError(message, statusCode, code) {
   return error;
 }
 
-async function parseResume(file, fetchImpl = fetch, manualProfile = {}) {
+async function parseResume(file, fetchImpl = fetch, manualProfile = {}, requestContext = {}) {
   if (!file || typeof file.originalname !== 'string') {
     throw serviceError('A PDF or DOCX file is required', 400, 'VALIDATION_ERROR');
   }
@@ -19,21 +19,23 @@ async function parseResume(file, fetchImpl = fetch, manualProfile = {}) {
   if (!allowedTypes[extension] || file.mimetype !== allowedTypes[extension]) {
     throw serviceError('Only matching PDF and DOCX uploads are supported', 415, 'UNSUPPORTED_MEDIA_TYPE');
   }
-  if (!file.buffer || file.buffer.length < 1 || file.size < 1) {
+  if (!Buffer.isBuffer(file.buffer) || file.buffer.length < 1 || !Number.isSafeInteger(file.size) || file.size < 1) {
     throw serviceError('Resume file must not be empty', 400, 'VALIDATION_ERROR');
   }
   if (file.size > 5 * 1024 * 1024 || file.buffer.length > 5 * 1024 * 1024) {
     throw serviceError('Resume must not exceed 5 MB', 413, 'FILE_TOO_LARGE');
   }
-  const pdfHeader = file.buffer.subarray(0, 5).toString('latin1');
+  if (file.size !== file.buffer.length) {
+    throw serviceError('Resume file size does not match its content', 400, 'VALIDATION_ERROR');
+  }
+  const pdfHeader = file.buffer.subarray(0, Math.min(file.buffer.length, 1024)).toString('latin1');
   const docxSignature = file.buffer.subarray(0, 4).toString('binary');
-  if (extension === 'pdf' && !pdfHeader.startsWith('%PDF-')) {
+  if (extension === 'pdf'
+    && (!pdfHeader.includes('%PDF-')
+      || file.buffer.subarray(Math.max(0, file.buffer.length - 1024)).toString('latin1').lastIndexOf('%%EOF') < 0)) {
     throw serviceError('Uploaded PDF content is invalid or corrupted', 422, 'VALIDATION_ERROR');
   }
-  if (extension === 'docx'
-    && docxSignature !== 'PK\u0003\u0004'
-    && docxSignature !== 'PK\u0005\u0006'
-    && docxSignature !== 'PK\u0007\u0008') {
+  if (extension === 'docx' && docxSignature !== 'PK\u0003\u0004') {
     throw serviceError('Uploaded DOCX content is invalid or corrupted', 422, 'VALIDATION_ERROR');
   }
 
@@ -48,10 +50,14 @@ async function parseResume(file, fetchImpl = fetch, manualProfile = {}) {
   const timeout = setTimeout(() => controller.abort(), env.aiServiceTimeoutMs);
 
   try {
+    const signal = requestContext.signal
+      ? AbortSignal.any([controller.signal, requestContext.signal])
+      : controller.signal;
     const response = await fetchImpl(`${env.aiServiceUrl}/api/v1/resume/parse`, {
       method: 'POST',
       body: form,
-      signal: controller.signal,
+      headers: requestContext.requestId ? { 'x-request-id': requestContext.requestId } : undefined,
+      signal,
     });
 
     if (!response.ok) {

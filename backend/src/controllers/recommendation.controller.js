@@ -116,7 +116,14 @@ async function generateRecommendations(req, res) {
   const resume = profileData.resumeId
     ? await ResumeRecord.findOne({ _id: profileData.resumeId, profileId: profileData._id })
     : null;
-  const modelResult = await requestRecommendations(profileData, plain(erpRecord), plain(resume), options);
+  const modelResult = await requestRecommendations(
+    profileData,
+    plain(erpRecord),
+    plain(resume),
+    options,
+    undefined,
+    { signal: req.signal, requestId: req.requestId }
+  );
 
   const runId = randomUUID();
   const generatedAt = new Date();

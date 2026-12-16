@@ -38,6 +38,10 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL_NAME: ${LLM_MODEL_NAME:-gpt-4o-mini}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
+      AI_CORS_ORIGINS: ${AI_CORS_ORIGINS:-}
+      MODEL_ARTIFACT_SHA256: ${MODEL_ARTIFACT_SHA256:-}
+      PREPROCESSOR_ARTIFACT_SHA256: ${PREPROCESSOR_ARTIFACT_SHA256:-}
+      MODEL_METADATA_SHA256: ${MODEL_METADATA_SHA256:-}
     volumes:
       - ./model/saved_models:/app/model/saved_models:ro
     healthcheck:

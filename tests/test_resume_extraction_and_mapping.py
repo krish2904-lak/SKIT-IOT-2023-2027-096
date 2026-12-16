@@ -8,11 +8,13 @@ import json
 from unittest.mock import MagicMock
 import httpx
 import pytest
+from pydantic import ValidationError
 
 from app.resume.schemas import ResumeExtractionResult, ExtractedSkill
 from app.resume.fallback_extractor import FallbackResumeExtractor
 from app.resume.llm_client import LLMResumeExtractor
 from app.resume.mapper import merge_resume_with_manual
+import app.resume.llm_client as llm_client_module
 
 
 # ----------------------------------------------------------------------
@@ -190,6 +192,39 @@ def test_mapper_without_manual_profile():
     assert mapped_features["skill_python"] == 1.0  # Advanced = 3/3 = 1.0
 
 
+def test_mapper_normalizes_and_deduplicates_skills_and_interests():
+    extracted = ResumeExtractionResult(
+        skills=[
+            ExtractedSkill(name=" Python ", level="advanced"),
+            ExtractedSkill(name="python", level="intermediate"),
+        ],
+        domains=["Web_Development", "web_development"],
+    )
+    manual = {
+        "skills": [
+            {"name": " PYTHON ", "level": "beginner"},
+            {"name": "python", "level": "advanced"},
+        ],
+        "interests": [" Web_Development ", "web_development"],
+    }
+
+    merged_profile, _, _ = merge_resume_with_manual(extracted, manual)
+
+    assert merged_profile["skills"] == [
+        {"name": "python", "level": "beginner", "source": "SELF_REPORTED"},
+    ]
+    assert merged_profile["interests"] == ["Web_Development"]
+
+
+@pytest.mark.parametrize(
+    "values",
+    [{"projects_count": -1}, {"certifications_count": 11}],
+)
+def test_extraction_rejects_out_of_range_counts(values):
+    with pytest.raises(ValidationError):
+        ResumeExtractionResult(**values)
+
+
 # ----------------------------------------------------------------------
 # 3. Mocked LLM Client Tests (Strict JSON, Retry, and Fallback)
 # ----------------------------------------------------------------------
@@ -301,3 +336,20 @@ def test_llm_client_falls_back_when_llm_call_raises_exception():
     result = extractor.extract(SAMPLE_AI_IOT_RESUME)
     assert result.extraction_method == "deterministic_fallback"
     assert len(result.skills) > 0
+
+
+def test_llm_client_closes_owned_http_client(monkeypatch):
+    mock_http_client = MagicMock()
+    mock_response = MagicMock()
+    mock_response.json.return_value = {
+        "choices": [{"message": {"content": "synthetic completion"}}]
+    }
+    mock_http_client.post.return_value = mock_response
+    monkeypatch.setattr(llm_client_module.httpx, "Client", lambda timeout: mock_http_client)
+
+    extractor = LLMResumeExtractor(api_key="sk-mock-key-for-testing")
+    response_text = extractor._invoke_completion(messages=[])
+
+    assert response_text == "synthetic completion"
+    mock_http_client.post.assert_called_once()
+    mock_http_client.close.assert_called_once()

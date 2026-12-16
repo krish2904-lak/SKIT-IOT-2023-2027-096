@@ -5,6 +5,7 @@ empty/scanned file rejection, and unsupported format detection.
 """
 
 import io
+import zipfile
 import pytest
 from docx import Document
 from reportlab.pdfgen import canvas
@@ -13,6 +14,7 @@ from app.resume.parser import (
     extract_text_from_file,
     DEFAULT_MAX_FILE_SIZE_BYTES,
 )
+import app.resume.parser as resume_parser
 
 
 def _generate_test_pdf(text: str) -> bytes:
@@ -119,3 +121,49 @@ def test_empty_docx_detection():
 
     with pytest.raises(ValueError, match="No extractable text found in DOCX"):
         extract_text_from_file(blank_docx, "blank.docx")
+
+
+def test_truncated_pdf_rejected():
+    valid_pdf = _generate_test_pdf("Valid resume text with enough content")
+    with pytest.raises(ValueError, match="truncated or has an invalid signature"):
+        extract_text_from_file(valid_pdf[:-20], "truncated.pdf")
+
+
+def test_invalid_pdf_signature_rejected():
+    with pytest.raises(ValueError, match="truncated or has an invalid signature"):
+        extract_text_from_file(b"not-a-pdf\n%%EOF", "renamed.pdf")
+
+
+def test_invalid_zip_renamed_as_docx_rejected():
+    with pytest.raises(ValueError, match="Failed to parse DOCX document structure"):
+        extract_text_from_file(b"PK\x03\x04not-a-zip", "invalid.docx")
+
+
+def test_zip_without_docx_document_parts_rejected():
+    archive_bytes = io.BytesIO()
+    with zipfile.ZipFile(archive_bytes, "w") as archive:
+        archive.writestr("not-a-document.xml", "<root />")
+
+    with pytest.raises(ValueError, match="missing required document parts"):
+        extract_text_from_file(archive_bytes.getvalue(), "renamed.docx")
+
+
+def test_docx_expansion_ratio_is_bounded():
+    archive_bytes = io.BytesIO()
+    with zipfile.ZipFile(archive_bytes, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml", "<types />")
+        archive.writestr("word/document.xml", "A" * (1024 * 1024))
+
+    with pytest.raises(ValueError, match="compression ratio exceeds the limit"):
+        extract_text_from_file(archive_bytes.getvalue(), "compressed.docx")
+
+
+def test_docx_aggregate_expanded_size_is_bounded(monkeypatch):
+    monkeypatch.setattr(resume_parser, "MAX_DOCX_UNCOMPRESSED_BYTES", 1024)
+    archive_bytes = io.BytesIO()
+    with zipfile.ZipFile(archive_bytes, "w", compression=zipfile.ZIP_STORED) as archive:
+        archive.writestr("[Content_Types].xml", "A" * 600)
+        archive.writestr("word/document.xml", "B" * 600)
+
+    with pytest.raises(ValueError, match="archive exceeds the expanded size limit"):
+        extract_text_from_file(archive_bytes.getvalue(), "oversized.docx")

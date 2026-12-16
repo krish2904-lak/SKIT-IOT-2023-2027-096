@@ -5,13 +5,20 @@ Random Forest recommendations, TreeSHAP explainability, and resume parsing with 
 """
 
 import json
+import hashlib
+import hmac
 import logging
+import os
+import re
 import sys
+import uuid
 from pathlib import Path
 from typing import Dict, Any, List, Optional
+from urllib.parse import urlsplit
 from fastapi import FastAPI, HTTPException, Query, UploadFile, File, Form, status
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+from pydantic import ValidationError
 
 # Ensure repository root is on sys.path so 'model' package is always resolvable
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -25,6 +32,7 @@ from .schemas import (
     ExplanationRequest,
     ResumeParseResponse,
 )
+from app.resume.parser import DEFAULT_MAX_FILE_SIZE_BYTES
 from model.recommendation.predictor import TechStackPredictor
 from model.recommendation.tech_stacks import TECH_STACK_CATALOG
 from model.explainability import ShapExplainer, RecommendationExplainer
@@ -41,10 +49,61 @@ REQUIRED_MODEL_ARTIFACTS = (
     MODEL_ARTIFACT_DIR / "preprocessor.joblib",
     MODEL_ARTIFACT_DIR / "model_metadata.json",
 )
+MODEL_ARTIFACT_CHECKSUM_ENV = (
+    "MODEL_ARTIFACT_SHA256",
+    "PREPROCESSOR_ARTIFACT_SHA256",
+    "MODEL_METADATA_SHA256",
+)
+
+
+def _configured_cors_origins() -> list[str]:
+    origins = []
+    for configured in os.getenv("AI_CORS_ORIGINS", "").split(","):
+        origin = configured.strip()
+        if not origin:
+            continue
+        parsed = urlsplit(origin)
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.path not in {"", "/"}
+            or parsed.query
+            or parsed.fragment
+            or parsed.username
+            or parsed.password
+        ):
+            raise RuntimeError("AI_CORS_ORIGINS must contain exact HTTP(S) origins.")
+        try:
+            parsed.port
+        except ValueError as error:
+            raise RuntimeError("AI_CORS_ORIGINS contains an invalid port.") from error
+        origins.append(f"{parsed.scheme}://{parsed.netloc}")
+    return list(dict.fromkeys(origins))
 
 
 def _missing_model_artifacts() -> list[str]:
     return [path.name for path in REQUIRED_MODEL_ARTIFACTS if not path.is_file()]
+
+
+def _unverified_model_artifacts() -> list[str]:
+    unverified = []
+    for path, environment_key in zip(REQUIRED_MODEL_ARTIFACTS, MODEL_ARTIFACT_CHECKSUM_ENV):
+        expected = os.getenv(environment_key, "")
+        if not re.fullmatch(r"[a-fA-F0-9]{64}", expected):
+            unverified.append(path.name)
+            continue
+
+        digest = hashlib.sha256()
+        try:
+            with path.open("rb") as artifact:
+                for chunk in iter(lambda: artifact.read(1024 * 1024), b""):
+                    digest.update(chunk)
+        except OSError:
+            unverified.append(path.name)
+            continue
+        if not hmac.compare_digest(digest.hexdigest(), expected.lower()):
+            unverified.append(path.name)
+    return unverified
 
 
 def _require_model_ready() -> None:
@@ -66,12 +125,19 @@ async def lifespan(application: FastAPI):
     if missing:
         logger.warning("AI model not ready; missing required artifacts: %s", ", ".join(missing))
     else:
-        try:
-            TechStackPredictor.get_instance()
-            ShapExplainer.get_instance()
-            application.state.model_ready = True
-        except Exception as error:
-            logger.error("AI model initialization failed (%s)", type(error).__name__)
+        unverified = _unverified_model_artifacts()
+        if unverified:
+            logger.warning(
+                "AI model not ready; artifact checksums are missing or mismatched: %s",
+                ", ".join(unverified),
+            )
+        else:
+            try:
+                TechStackPredictor.get_instance()
+                ShapExplainer.get_instance()
+                application.state.model_ready = True
+            except Exception as error:
+                logger.error("AI model initialization failed (%s)", type(error).__name__)
     yield
 
 
@@ -86,11 +152,21 @@ app = FastAPI(
 )
 app.state.model_ready = False
 
-# Enable CORS for frontend and Node.js gateway access
+
+@app.middleware("http")
+async def propagate_request_id(request, call_next):
+    """Preserve safe gateway correlation IDs without logging request contents."""
+    candidate = request.headers.get("x-request-id", "")
+    request_id = candidate if re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", candidate) else str(uuid.uuid4())
+    response = await call_next(request)
+    response.headers["X-Request-Id"] = request_id
+    return response
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=_configured_cors_origins(),
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -352,11 +428,16 @@ async def parse_student_resume(
 
     # Read file buffer into memory
     try:
-        contents = await file.read()
+        contents = await file.read(DEFAULT_MAX_FILE_SIZE_BYTES + 1)
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Failed to read uploaded file buffer: {str(e)}",
+        )
+    if len(contents) > DEFAULT_MAX_FILE_SIZE_BYTES:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="File exceeds maximum allowed limit of 5 MB.",
         )
 
     # Validate size & format and extract text
@@ -366,7 +447,7 @@ async def parse_student_resume(
         err_msg = str(val_err)
         if "exceeds maximum allowed limit" in err_msg:
             raise HTTPException(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
                 detail=err_msg,
             )
         raise HTTPException(
@@ -378,12 +459,14 @@ async def parse_student_resume(
     manual_data: Optional[Dict[str, Any]] = None
     if manual_profile:
         try:
-            manual_data = json.loads(manual_profile)
-        except json.JSONDecodeError as json_err:
+            manual_data = StudentProfileRequest.model_validate(
+                json.loads(manual_profile)
+            ).model_dump(exclude_unset=True)
+        except (json.JSONDecodeError, ValidationError) as json_err:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid manual_profile JSON string: {str(json_err)}",
-            )
+                detail="manual_profile must be valid JSON matching the student profile schema.",
+            ) from json_err
 
     # Perform extraction via LLM or deterministic fallback
     extractor = LLMResumeExtractor()

@@ -47,6 +47,7 @@ const makeResumeParseResponse = (overrides = {}) => ({
   merged_profile: { skills: [], interests: [] },
   ...overrides,
 });
+const validPdf = Buffer.from('%PDF-1.4\nsynthetic resume\n%%EOF');
 
 test('bearer authentication rejects missing, expired, and malformed claims', async () => {
   const invoke = (token) => new Promise((resolve) => {
@@ -128,6 +129,19 @@ test('profile updates cannot assert ERP or resume provenance', () => {
   assert.equal(profile.skills[0].source, 'SELF_REPORTED');
   assert.equal(profile.skills[0].verificationStatus, 'UNVERIFIED');
   assert.equal(profile.interests[0].source, 'STUDENT_SELECTED');
+});
+
+test('profile validation deduplicates normalized skills and interests', () => {
+  const profile = validateProfileBody({
+    displayName: 'Demo Student',
+    college: 'Example Institute',
+    skills: [{ name: ' Python ' }, { name: 'python', level: 'ADVANCED' }],
+    interests: [{ domain: ' AI/ML ' }, { domain: 'ai/ml' }],
+    preferences: {},
+  });
+
+  assert.deepEqual(profile.skills.map((skill) => skill.name), ['Python']);
+  assert.deepEqual(profile.interests.map((interest) => interest.domain), ['AI/ML']);
 });
 
 test('profile updates preserve trusted skills while replacing self-reported skills', async (t) => {
@@ -299,6 +313,7 @@ test('recommendation mapping retains roadmap durations and model explanation met
 test('recommendation service calls the configured FastAPI contract and validates its response', async () => {
   let requestUrl;
   let requestBody;
+  const requestId = 'recommendation-request-123';
   const result = await requestRecommendations(
     { preferences: {} },
     { branch: 'Computer Science', semester: 6, cgpa: 8, cgpaScale: 10, subjects: [] },
@@ -307,16 +322,21 @@ test('recommendation service calls the configured FastAPI contract and validates
     async (url, init) => {
       requestUrl = url;
       requestBody = JSON.parse(init.body);
+      assert.equal(init.headers['x-request-id'], requestId);
+      assert.equal(init.signal.aborted, false);
       return Response.json({
         model_version: 'test-model',
         all_ranked_stacks: [{ id: 'ai-id', title: 'AI Stack', category: 'AI', matchScore: 80, technologies: [] }],
       });
-    }
+    },
+    { signal: new AbortController().signal, requestId }
   );
 
   assert.match(requestUrl, /\/api\/v1\/recommend\?explain=true$/);
   assert.equal(requestBody.student_id, 'anonymous');
   assert.equal(result.modelVersion, 'test-model');
+  const cancelledRequest = new AbortController();
+  cancelledRequest.abort();
   await assert.rejects(
     requestRecommendations(
       { preferences: {} },
@@ -343,11 +363,13 @@ test('recommendation service calls the configured FastAPI contract and validates
       { branch: 'Computer Science', semester: 6, cgpa: 8, cgpaScale: 10, subjects: [] },
       null,
       {},
-      async () => {
+      async (_url, init) => {
+        assert.equal(init.signal.aborted, true);
         const error = new Error('request aborted');
         error.name = 'AbortError';
         throw error;
-      }
+      },
+      { signal: cancelledRequest.signal }
     ),
     { statusCode: 503 }
   );
@@ -359,11 +381,12 @@ test('resume parser proxy forwards bounded multipart bytes without storing the f
   const parsed = await parseResume({
     originalname: 'sample_resume.pdf',
     mimetype: 'application/pdf',
-    size: 12,
-    buffer: Buffer.from('%PDF-1.4 synthetic'),
+    size: validPdf.length,
+    buffer: validPdf,
   }, async (_url, init) => {
     capturedName = init.body.get('file').name;
     capturedManualProfile = JSON.parse(init.body.get('manual_profile'));
+    assert.equal(init.headers['x-request-id'], 'resume-request-123');
     return Response.json(makeResumeParseResponse({
       extracted_skills: [{ name: 'Python', level: 'intermediate' }],
       extracted_domains: ['AI'],
@@ -373,13 +396,20 @@ test('resume parser proxy forwards bounded multipart bytes without storing the f
   }, {
     student_id: 'anonymous',
     skills: [{ name: 'Python', level: 'beginner' }],
-  });
+  }, { requestId: 'resume-request-123' });
 
   assert.equal(capturedName, 'sample_resume.pdf');
   assert.equal(capturedManualProfile.student_id, 'anonymous');
   assert.equal(capturedManualProfile.skills[0].level, 'beginner');
   assert.equal(parsed.extracted_skills[0].name, 'Python');
   assert.equal(Object.keys(parsed.mapped_features).length, 48);
+  const parsedDocx = await parseResume({
+    originalname: 'sample_resume.docx',
+    mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    buffer: Buffer.from('PK\u0003\u0004synthetic'),
+    size: Buffer.from('PK\u0003\u0004synthetic').length,
+  }, async () => Response.json(makeResumeParseResponse()));
+  assert.equal(Object.keys(parsedDocx.mapped_features).length, 48);
   await assert.rejects(
     parseResume({
       originalname: 'resume.exe',
@@ -402,10 +432,26 @@ test('resume parser proxy forwards bounded multipart bytes without storing the f
     parseResume({
       originalname: 'corrupted.pdf',
       mimetype: 'application/pdf',
-      size: 4,
+      size: Buffer.from('not-pdf').length,
       buffer: Buffer.from('not-pdf'),
     }),
     { statusCode: 422 }
+  );
+  const cancelledRequest = new AbortController();
+  cancelledRequest.abort();
+  await assert.rejects(
+    parseResume({
+      originalname: 'cancelled.pdf',
+      mimetype: 'application/pdf',
+      size: validPdf.length,
+      buffer: validPdf,
+    }, async (_url, init) => {
+      assert.equal(init.signal.aborted, true);
+      const error = new Error('request aborted');
+      error.name = 'AbortError';
+      throw error;
+    }, {}, { signal: cancelledRequest.signal }),
+    { statusCode: 503 }
   );
   await assert.rejects(
     parseResume({
@@ -420,8 +466,8 @@ test('resume parser proxy forwards bounded multipart bytes without storing the f
     parseResume({
       originalname: 'resume.pdf',
       mimetype: 'application/pdf',
-      size: 13,
-      buffer: Buffer.from('%PDF-1.4 data'),
+      size: validPdf.length,
+      buffer: validPdf,
     }, async () => Response.json(makeResumeParseResponse({
       extracted_skills: [],
       extracted_domains: [],
@@ -434,8 +480,8 @@ test('resume parser proxy forwards bounded multipart bytes without storing the f
     parseResume({
       originalname: 'resume.pdf',
       mimetype: 'application/pdf',
-      size: 13,
-      buffer: Buffer.from('%PDF-1.4 data'),
+      size: validPdf.length,
+      buffer: validPdf,
     }, async () => Response.json(makeResumeParseResponse({
       mapped_features: { feature_1: Number.NaN },
     }))),
@@ -445,8 +491,8 @@ test('resume parser proxy forwards bounded multipart bytes without storing the f
     parseResume({
       originalname: 'resume.pdf',
       mimetype: 'application/pdf',
-      size: 13,
-      buffer: Buffer.from('%PDF-1.4 data'),
+      size: validPdf.length,
+      buffer: validPdf,
     }, async () => {
       const error = new Error('request aborted');
       error.name = 'AbortError';
@@ -472,6 +518,7 @@ test('resume upload authenticates, stores parsed metadata, and links it to the c
   let linkedResumeId;
   let profileExists = true;
   let cleanupCount = 0;
+  const forwardedRequestIds = [];
   StudentProfile.findOne = async () => ({
     _id: profileId,
     userId: 'user-42',
@@ -514,6 +561,7 @@ test('resume upload authenticates, stores parsed metadata, and links it to the c
     return { deletedCount: 1 };
   };
   global.fetch = async (_url, init) => {
+    forwardedRequestIds.push(init.headers['x-request-id']);
     const uploaded = init.body.get('file');
     assert.equal(uploaded.name, 'portfolio.pdf');
     assert.equal(uploaded.type, 'application/pdf');
@@ -526,6 +574,7 @@ test('resume upload authenticates, stores parsed metadata, and links it to the c
     return Response.json(makeResumeParseResponse({
       extracted_skills: [
         { name: 'Python', level: 'advanced' },
+        { name: ' python ', level: 'beginner' },
         { name: 'React', level: 'intermediate' },
       ],
       extracted_domains: ['AI', 'Web Development'],
@@ -550,15 +599,20 @@ test('resume upload authenticates, stores parsed metadata, and links it to the c
   }));
   const address = server.address();
   const form = new FormData();
-  form.append('file', new Blob(['%PDF-1.4 synthetic resume'], { type: 'application/pdf' }), 'portfolio.pdf');
+  form.append('file', new Blob([validPdf], { type: 'application/pdf' }), 'portfolio.pdf');
   const response = await realFetch(`http://127.0.0.1:${address.port}/api/profile/resume`, {
     method: 'POST',
-    headers: { authorization: `Bearer ${makeToken()}` },
+    headers: {
+      authorization: `Bearer ${makeToken()}`,
+      'x-request-id': 'resume-request-123',
+    },
     body: form,
   });
   const body = await response.json();
 
   assert.equal(response.status, 201);
+  assert.equal(response.headers.get('x-request-id'), 'resume-request-123');
+  assert.equal(forwardedRequestIds[0], 'resume-request-123');
   assert.equal(body.data.resume.id, String(resumeId));
   assert.equal(body.data.resume.fileName, 'portfolio.pdf');
   assert.deepEqual(body.data.resume.extractedSkills.map((skill) => skill.name), ['Python', 'React']);
@@ -571,13 +625,14 @@ test('resume upload authenticates, stores parsed metadata, and links it to the c
 
   profileExists = false;
   const orphanedForm = new FormData();
-  orphanedForm.append('file', new Blob(['%PDF-1.4 synthetic resume'], { type: 'application/pdf' }), 'portfolio.pdf');
+  orphanedForm.append('file', new Blob([validPdf], { type: 'application/pdf' }), 'portfolio.pdf');
   const orphanedResponse = await realFetch(`http://127.0.0.1:${address.port}/api/profile/resume`, {
     method: 'POST',
     headers: { authorization: `Bearer ${makeToken()}` },
     body: orphanedForm,
   });
   assert.equal(orphanedResponse.status, 404);
+  assert.match(forwardedRequestIds[1], /^[0-9a-f-]{36}$/i);
   assert.equal(cleanupCount, 1);
 });
 

@@ -256,16 +256,29 @@ function mapCandidate(candidate, index, total, context) {
   return publicRecommendation;
 }
 
-async function requestRecommendations(profile, erpRecord, resume, options, fetchImpl = fetch) {
+async function requestRecommendations(
+  profile,
+  erpRecord,
+  resume,
+  options,
+  fetchImpl = fetch,
+  requestContext = {}
+) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), env.aiServiceTimeoutMs);
 
   try {
+    const signal = requestContext.signal
+      ? AbortSignal.any([controller.signal, requestContext.signal])
+      : controller.signal;
     const response = await fetchImpl(`${env.aiServiceUrl}/api/v1/recommend?explain=true`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: {
+        'content-type': 'application/json',
+        ...(requestContext.requestId ? { 'x-request-id': requestContext.requestId } : {}),
+      },
       body: JSON.stringify(buildModelRequest(profile, erpRecord, resume, options)),
-      signal: controller.signal,
+      signal,
     });
 
     if (!response.ok) {

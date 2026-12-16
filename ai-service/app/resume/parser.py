@@ -5,13 +5,20 @@ file size enforcement, empty/scanned document detection, and PII protection.
 """
 
 import io
+import zipfile
 from pathlib import Path
 from typing import Optional
 from pypdf import PdfReader
 from docx import Document
+from docx.opc.exceptions import PackageNotFoundError
+from lxml.etree import XMLSyntaxError
 
 # Default file size limit: 5 MB
 DEFAULT_MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024
+MAX_DOCX_UNCOMPRESSED_BYTES = 20 * 1024 * 1024
+MAX_DOCX_MEMBER_BYTES = 10 * 1024 * 1024
+MAX_DOCX_ENTRIES = 2000
+MAX_DOCX_COMPRESSION_RATIO = 100
 
 
 def extract_text_from_file(
@@ -50,6 +57,11 @@ def extract_text_from_file(
 
 def _extract_from_pdf(file_bytes: bytes) -> str:
     """Extracts text pages from PDF bytes using pypdf."""
+    header_offset = file_bytes.find(b"%PDF-", 0, min(len(file_bytes), 1024))
+    eof_offset = file_bytes.rfind(b"%%EOF")
+    if header_offset < 0 or eof_offset < max(0, len(file_bytes) - 1024):
+        raise ValueError("PDF document is truncated or has an invalid signature.")
+
     try:
         reader = PdfReader(io.BytesIO(file_bytes))
     except Exception as e:
@@ -81,9 +93,55 @@ def _extract_from_pdf(file_bytes: bytes) -> str:
 def _extract_from_docx(file_bytes: bytes) -> str:
     """Extracts text paragraphs and tables from DOCX bytes using python-docx."""
     try:
+        with zipfile.ZipFile(io.BytesIO(file_bytes)) as archive:
+            members = archive.infolist()
+            if len(members) > MAX_DOCX_ENTRIES:
+                raise ValueError("DOCX archive contains too many entries.")
+
+            names = [member.filename for member in members]
+            if len(names) != len(set(names)):
+                raise ValueError("DOCX archive contains duplicate entries.")
+            if "[Content_Types].xml" not in names or "word/document.xml" not in names:
+                raise ValueError("DOCX archive is missing required document parts.")
+
+            declared_total = 0
+            for member in members:
+                if member.flag_bits & 0x1:
+                    raise ValueError("Encrypted DOCX archives are not supported.")
+                if member.file_size > MAX_DOCX_MEMBER_BYTES:
+                    raise ValueError("DOCX archive member exceeds the size limit.")
+                declared_total += member.file_size
+                if declared_total > MAX_DOCX_UNCOMPRESSED_BYTES:
+                    raise ValueError("DOCX archive exceeds the expanded size limit.")
+                if member.file_size and (
+                    member.compress_size == 0
+                    or member.file_size / member.compress_size > MAX_DOCX_COMPRESSION_RATIO
+                ):
+                    raise ValueError("DOCX archive compression ratio exceeds the limit.")
+
+            actual_total = 0
+            for member in members:
+                with archive.open(member) as content:
+                    while chunk := content.read(64 * 1024):
+                        actual_total += len(chunk)
+                        if actual_total > MAX_DOCX_UNCOMPRESSED_BYTES:
+                            raise ValueError("DOCX archive exceeds the expanded size limit.")
+            if actual_total != declared_total:
+                raise ValueError("DOCX archive content size does not match its directory.")
+
         doc = Document(io.BytesIO(file_bytes))
-    except Exception as e:
-        raise ValueError(f"Failed to parse DOCX document structure: {str(e)}")
+    except ValueError:
+        raise
+    except (
+        OSError,
+        RuntimeError,
+        zipfile.BadZipFile,
+        KeyError,
+        PackageNotFoundError,
+        XMLSyntaxError,
+        EOFError,
+    ) as e:
+        raise ValueError("Failed to parse DOCX document structure.") from e
 
     text_parts = []
     for paragraph in doc.paragraphs:
