@@ -145,7 +145,8 @@ The AI service's local parser returns `mapped_features` and `merged_profile` fro
 
 **Status: Partially implemented (85.7%, 6/7).**
 
-- Backend tests passed (13/13); selected AI readiness/preprocessing/resume/schema tests passed (27/27).
+- Current backend tests passed (15/15); artifact-independent Python tests passed (82/82), with 36 model integration tests separately identified and blocked pending approved artifacts.
+- Hosted GitHub Actions backend quality workflow passed, including Node/Python audits, Compose validation, backend image build, and the sensitive-file check.
 - Live checks covered auth/profile isolation, resume content/type/size validation, FastAPI/Mongo outages, recovery, and six concurrent synthetic resume uploads. Recommendation inference/SHAP remains unverified because the approved model and ERP data are unavailable.
 - Backup/restore succeeded in an isolated Mongo database. Compose configuration and the backend image build passed; the AI image build was blocked by a PyPI network timeout, so no complete deployment is claimed.
 - Backend setup, API, operations, backup/recovery, model-artifact, and security notes are documented. Production hosting and external credentials remain future work.
@@ -407,10 +408,10 @@ This addendum supersedes earlier automated-test counts above. Initial diagnostic
 | Compose and syntax checks | **Passed** with CI-style placeholder environment values |
 | Backend container | **Build passed** with `backend/` as build context |
 | AI container | **Blocked** by Docker outbound TLS timeout to `files.pythonhosted.org`; host package access and Docker DNS worked. No unsafe network workaround was used. |
-| Hosted CI | Workflow added; hosted execution is pending push and is not reported as passed here. |
-| Git hygiene | `git diff --check` passed; final secret/sensitive-file and complete-diff review is required before commit/push. |
+| Hosted CI | **Passed** on pushed commit `b91bbf6848131dfea6b8c25d5ee727a15d895c28`; every quality step succeeded. GitHub emitted an upstream Node.js 20 deprecation annotation for the action versions, but the job completed successfully. |
+| Git hygiene | Final staged diff, secret/sensitive-file checks, and whitespace check passed; all changes are committed and pushed to `origin/lakshya`. |
 
-The 41-task score remains **37.75/41 = 92.1% overall**, and active Sprint 4 remains **25.75/26 = 99.0%**. No task points are awarded for blocked model/ERP work or the unexecuted hosted workflow.
+The 41-task score remains **37.75/41 = 92.1% overall**, and active Sprint 4 remains **25.75/26 = 99.0%**. No score increase is applied: model/ERP and production deployment remain blocked, while the verified CI workflow does not change the existing task-point allocation.
 
 ### Performance qualification
 
@@ -434,5 +435,4 @@ Across the sample, RSS ranged from 95.4 to 157.4 MiB; CPU time was 1,136.9 ms us
 - AI model owner: supply the compatible model, preprocessor, and same-run metadata with provenance and checksums from an out-of-band approved release record.
 - ERP owner: supply API/auth/schema and student-identity mapping; current ERP refresh remains unavailable.
 - Deployment owner: resolve Docker package-CDN network access and provide hosting, TLS, secret-management, backup, and workload targets.
-- GitHub Actions: wait for the hosted workflow result after the branch push.
 - Main-branch proposal: teammate documentation describes a future API contract and main's frontend uses a mock API; neither constitutes approval to merge. No teammate branches were merged.

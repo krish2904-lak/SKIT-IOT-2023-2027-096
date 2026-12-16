@@ -63,6 +63,7 @@ Production deployment still requires a secret manager, an approved external TLS/
 - Backend Docker image build and Compose config validation passed. The AI image build could not complete: host PyPI and package CDN requests succeeded and Docker DNS resolved, but the Docker TLS handshake to `files.pythonhosted.org` timed out. Dependency pins installed successfully on the host; no TLS bypass or alternate mirror was used.
 - Synthetic, mock-backed local benchmark results are recorded in the weekly report; these do not represent MongoDB, real AI inference, ERP, or production performance.
 - FastAPI CORS is disabled by default; direct browser access requires an exact-origin `AI_CORS_ORIGINS` allowlist. Express-to-FastAPI server-side calls do not require CORS.
+- The hosted backend quality workflow passed on commit `b91bbf6848131dfea6b8c25d5ee727a15d895c28`; model-dependent tests remained excluded pending approved artifacts.
 
 ## MongoDB backup
 

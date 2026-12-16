@@ -46,7 +46,7 @@ This continuation adds only work completed after the earlier 16 December report:
 | Python artifact-independent suite | **82 passed, 0 failed, 36 deselected**; model-dependent tests were collected but not executed |
 | Model-dependent suite | **36 collected, not run** pending approved artifacts and checksums |
 | Mock-based AI/API QA contracts | **23 passed, 0 failed**; overlaps the artifact-independent suite and is not added to its total |
-| Model readiness and resume security regressions | Included in the 79 passing artifact-independent tests; no model binaries were deserialized |
+| Model readiness and resume security regressions | Included in the 82 passing artifact-independent tests; no model binaries were deserialized |
 | Live auth/profile isolation | Profile create/read `200`; another subject `404`; expired token `401` |
 | Live upload validation | Unsupported `415`, oversized `413`, corrupted file `422` through Express; six concurrent synthetic PDFs returned `201` |
 | Live service health/failures | Express liveness/Mongo health `200`; readiness `503` without the model; FastAPI/Mongo outage probes returned `503`; Mongo recovered after restart |
@@ -55,7 +55,7 @@ This continuation adds only work completed after the earlier 16 December report:
 | Dependency audits | `npm audit --omit=dev`: **0 vulnerabilities**; `pip-audit`: **no known vulnerabilities** |
 | Backend image build | **Passed** using `backend/` as build context |
 | AI image build | **Blocked**: Docker DNS resolved, host PyPI access worked, but the Docker TLS handshake to `files.pythonhosted.org` timed out; no TLS bypass or untrusted mirror used |
-| GitHub Actions | Workflow added; hosted execution is pending push and has not yet been claimed as passed |
+| GitHub Actions | **Passed** all 13 quality steps on pushed commit `b91bbf6`; [hosted run](https://github.com/krish2904-lak/SKIT-IOT-2023-2027-096/actions/runs/49771801326). GitHub emitted an upstream Node.js 20 deprecation annotation for the action versions. |
 | Frontend build | Vite bundle passed; full TypeScript build remains blocked by teammate-owned `frontend/tsconfig.app.json` excluding Node types |
 
 Earlier live recommendation inference, SHAP inference, and ERP integration were not tested: no approved model artifacts or trusted ERP connector/record are available. Model readiness safely reports 503; no model was retrained and no ERP data was fabricated. Current full model-dependent execution is blocked, not skipped or passed.
@@ -91,8 +91,17 @@ Sprint 1–4 remains **99.0%** (25.75/26 task points). Overall assigned work acr
 
 ## Commits and Git state
 
+Continuation commits (all pushed to `origin/lakshya`):
+
+- `6aaf42b` — `fix(backend): harden service reliability and resume validation`
+- `4fd2f27` — `test(backend): isolate model-dependent integration suite`
+- `c9bdf27` — `ci(backend): automate backend quality verification`
+- `b91bbf6` — `docs(backend): update December weekly progress`
+
+The local and remote branch heads matched at `b91bbf6848131dfea6b8c25d5ee727a15d895c28` after the push.
+
+Earlier branch work already present before this continuation:
+
 - `8a9838d` — `feat(backend): complete resume processing gateway`
 - `b6d072f` — `feat(backend): harden service security and model readiness`
 - `deca5e9` — `feat(ops): add local deployment and Mongo recovery tooling`
-- Report-only commit `8f95f34` was dropped from the unpublished branch; the original state is retained on local safety branch `safety/lakshya-pre-devintel-cleanup-20261203`.
-- The rewritten branch is based on `origin/lakshya` and has not been pushed.
