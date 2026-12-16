@@ -2,10 +2,28 @@ try:
     import pytest
     fixture = pytest.fixture
 except ImportError:
+    pytest = None
+
     def fixture(func):
         return func
 
 from typing import Dict, Any, List
+
+if pytest is not None:
+    @pytest.fixture
+    def model_client():
+        """FastAPI test client that runs model initialization through lifespan."""
+        import sys
+        from pathlib import Path
+        from fastapi.testclient import TestClient
+
+        ai_service_dir = Path(__file__).resolve().parent.parent / "ai-service"
+        if str(ai_service_dir) not in sys.path:
+            sys.path.insert(0, str(ai_service_dir))
+        from app.main import app
+
+        with TestClient(app) as client:
+            yield client
 
 @fixture
 def sample_erp_record() -> Dict[str, Any]:

@@ -35,6 +35,7 @@ def test_format_confusion_matrix():
     assert "12" in formatted
 
 
+@pytest.mark.model_integration
 def test_evaluate_saved_model_holdout():
     """Validates evaluation on 20% holdout split."""
     results = evaluate_saved_model(holdout_split=True, test_size=0.20)
@@ -48,6 +49,7 @@ def test_evaluate_saved_model_holdout():
     assert len(results["confusion_matrix"]) == 7
 
 
+@pytest.mark.model_integration
 def test_evaluate_saved_model_full_dataset():
     """Validates evaluation on the full dataset."""
     results = evaluate_saved_model(holdout_split=False)
@@ -56,6 +58,7 @@ def test_evaluate_saved_model_full_dataset():
     assert results["f1_macro"] >= 0.95
 
 
+@pytest.mark.model_integration
 def test_evaluate_saved_model_json_export(tmp_path: Path):
     """Validates saving evaluation metrics to a JSON file."""
     output_json = tmp_path / "metrics.json"

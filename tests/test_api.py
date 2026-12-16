@@ -22,8 +22,9 @@ def test_health_check():
     assert data["service"] == "ai-service"
 
 
-def test_model_info_endpoint():
-    response = client.get("/api/v1/model-info")
+@pytest.mark.model_integration
+def test_model_info_endpoint(model_client):
+    response = model_client.get("/api/v1/model-info")
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "ready"
@@ -42,7 +43,8 @@ def test_tech_stacks_catalog_endpoint():
     assert "Modern Full-Stack Cloud Native" in titles
 
 
-def test_recommendation_endpoint_valid_payload():
+@pytest.mark.model_integration
+def test_recommendation_endpoint_valid_payload(model_client):
     payload = {
         "student_id": "SKIT/2023/CSE-IOT/096",
         "branch": "CSE (IoT)",
@@ -69,7 +71,7 @@ def test_recommendation_endpoint_valid_payload():
         "top_k": 3,
     }
 
-    response = client.post("/api/v1/recommend", json=payload)
+    response = model_client.post("/api/v1/recommend", json=payload)
     assert response.status_code == 200
     data = response.json()
 
@@ -83,7 +85,8 @@ def test_recommendation_endpoint_valid_payload():
     assert len(data["primary_recommendation"]["roadmap"]) == 3
 
 
-def test_recommendation_minimal_payload():
+@pytest.mark.model_integration
+def test_recommendation_minimal_payload(model_client):
     """Minimal payload with only partial fields must succeed via defaults."""
     payload = {
         "student_id": "SKIT/MINIMAL/001",
@@ -92,7 +95,7 @@ def test_recommendation_minimal_payload():
         "skills": ["react", "javascript"],
     }
 
-    response = client.post("/api/v1/recommend", json=payload)
+    response = model_client.post("/api/v1/recommend", json=payload)
     assert response.status_code == 200
     data = response.json()
     assert data["primary_recommendation"]["stack_code"] == "MERN_FULL_STACK"
@@ -102,7 +105,8 @@ def test_recommendation_minimal_payload():
     assert data["primary_recommendation"].get("explanation") is None
 
 
-def test_recommendation_with_explain_query_param():
+@pytest.mark.model_integration
+def test_recommendation_with_explain_query_param(model_client):
     """When explain=true, recommendations must include SHAP explanation object."""
     payload = {
         "student_id": "SKIT/2023/CSE-IOT/096",
@@ -116,7 +120,7 @@ def test_recommendation_with_explain_query_param():
         "skills": [{"name": "esp32", "level": "advanced"}],
     }
 
-    response = client.post("/api/v1/recommend?explain=true", json=payload)
+    response = model_client.post("/api/v1/recommend?explain=true", json=payload)
     assert response.status_code == 200
     data = response.json()
 
@@ -139,7 +143,8 @@ def test_recommendation_with_explain_query_param():
     assert len(data["recommendations"]) == len(data["all_ranked_stacks"])
 
 
-def test_recommendation_explain_dedicated_endpoint():
+@pytest.mark.model_integration
+def test_recommendation_explain_dedicated_endpoint(model_client):
     """Dedicated POST /api/v1/recommend/explain returns explanation by default."""
     payload = {
         "student_id": "SKIT/2023/CSE-IOT/002",
@@ -148,7 +153,7 @@ def test_recommendation_explain_dedicated_endpoint():
         "skills": ["python", "pytorch"],
     }
 
-    response = client.post("/api/v1/recommend/explain", json=payload)
+    response = model_client.post("/api/v1/recommend/explain", json=payload)
     assert response.status_code == 200
     data = response.json()
 

@@ -8,6 +8,8 @@ import pytest
 
 from model.recommendation.predictor import TechStackPredictor
 
+pytestmark = pytest.mark.model_integration
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 SAMPLE_PROFILES_PATH = BASE_DIR / "model" / "data" / "sample_student_profiles.json"
 

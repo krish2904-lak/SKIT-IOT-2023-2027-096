@@ -20,7 +20,7 @@ from app.main import app
 
 SAMPLE_PROFILES_PATH = BASE_DIR / "model" / "data" / "sample_student_profiles.json"
 
-client = TestClient(app)
+pytestmark = pytest.mark.model_integration
 
 
 @pytest.fixture
@@ -87,7 +87,7 @@ def test_factor_impact_fields(explainer, sample_profiles):
         assert factor["potentialBoost"] > 0.0
 
 
-def test_api_explain_endpoint():
+def test_api_explain_endpoint(model_client):
     payload = {
         "profile": {
             "student_id": "SKIT/TEST/EXP-01",
@@ -114,7 +114,7 @@ def test_api_explain_endpoint():
         "stack_code": "MERN_FULL_STACK",
     }
 
-    response = client.post("/api/v1/explain", json=payload)
+    response = model_client.post("/api/v1/explain", json=payload)
     assert response.status_code == 200
     data = response.json()
 

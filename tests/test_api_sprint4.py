@@ -52,7 +52,8 @@ def _create_in_memory_docx(text: str) -> bytes:
 # 1. POST /api/v1/explain Tests
 # ----------------------------------------------------------------------
 
-def test_api_explain_endpoint_with_explicit_stack():
+@pytest.mark.model_integration
+def test_api_explain_endpoint_with_explicit_stack(model_client):
     """POST /api/v1/explain returns complete TreeSHAP explanation for requested stack."""
     payload = {
         "profile": {
@@ -80,7 +81,7 @@ def test_api_explain_endpoint_with_explicit_stack():
         "stack_code": "MERN_FULL_STACK",
     }
 
-    response = client.post("/api/v1/explain", json=payload)
+    response = model_client.post("/api/v1/explain", json=payload)
     assert response.status_code == 200
     data = response.json()
 
@@ -112,7 +113,8 @@ def test_api_explain_endpoint_with_explicit_stack():
         assert factor["impactDirection"] == "NEGATIVE"
 
 
-def test_api_explain_endpoint_default_top_stack():
+@pytest.mark.model_integration
+def test_api_explain_endpoint_default_top_stack(model_client):
     """Omitting stack_code should automatically explain the model's top predicted recommendation."""
     payload = {
         "profile": {
@@ -123,7 +125,7 @@ def test_api_explain_endpoint_default_top_stack():
         }
     }
 
-    response = client.post("/api/v1/explain", json=payload)
+    response = model_client.post("/api/v1/explain", json=payload)
     assert response.status_code == 200
     data = response.json()
     assert data["stackCode"] == "IOT_EMBEDDED_SYSTEMS"
@@ -257,7 +259,8 @@ def test_api_resume_parse_empty_file_returns_400():
 # 3. POST /api/v1/recommend Backward Compatibility & Explain Flag
 # ----------------------------------------------------------------------
 
-def test_api_recommend_backward_compatibility():
+@pytest.mark.model_integration
+def test_api_recommend_backward_compatibility(model_client):
     """Standard recommendation request without explain flag returns ranked stacks."""
     payload = {
         "student_id": "SKIT/TEST/REC-01",
@@ -266,7 +269,7 @@ def test_api_recommend_backward_compatibility():
         "skills": [{"name": "react", "level": "intermediate"}],
         "top_k": 3,
     }
-    response = client.post("/api/v1/recommend", json=payload)
+    response = model_client.post("/api/v1/recommend", json=payload)
     assert response.status_code == 200
     data = response.json()
     assert len(data["all_ranked_stacks"]) == 3
@@ -274,7 +277,8 @@ def test_api_recommend_backward_compatibility():
     assert data["primary_recommendation"]["explanation"] is None
 
 
-def test_api_recommend_with_explain_flag_and_resume_features():
+@pytest.mark.model_integration
+def test_api_recommend_with_explain_flag_and_resume_features(model_client):
     """Recommendation with explain=true and optional resume_features attaches TreeSHAP explanations."""
     payload = {
         "student_id": "SKIT/TEST/REC-EXP",
@@ -285,7 +289,7 @@ def test_api_recommend_with_explain_flag_and_resume_features():
         "resume_uploaded": True,
         "resume_features": {"skill_pytorch": 1.0, "skill_fastapi": 0.67},
     }
-    response = client.post("/api/v1/recommend?explain=true", json=payload)
+    response = model_client.post("/api/v1/recommend?explain=true", json=payload)
     assert response.status_code == 200
     data = response.json()
 
@@ -299,9 +303,10 @@ def test_api_recommend_with_explain_flag_and_resume_features():
 # 4. GET /api/v1/explain/global-importance Tests
 # ----------------------------------------------------------------------
 
-def test_api_global_feature_importance_endpoint():
+@pytest.mark.model_integration
+def test_api_global_feature_importance_endpoint(model_client):
     """GET /api/v1/explain/global-importance returns top N mean absolute SHAP importances."""
-    response = client.get("/api/v1/explain/global-importance?top_n=5")
+    response = model_client.get("/api/v1/explain/global-importance?top_n=5")
     assert response.status_code == 200
     data = response.json()
 
