@@ -10,7 +10,7 @@ import type {
 } from '../types';
 import { mockStudentProfile } from '../mocks/student';
 import { mockRecommendations } from '../mocks/recommendation';
-import { mockExplanation } from '../mocks/explanation';
+import { getExplanationForStack } from '../mocks/explanation';
 import { mockRecommendationHistory } from '../mocks/history';
 
 // Helper to simulate network latency
@@ -62,11 +62,8 @@ export const recommendationApi = {
 
   // GET /api/recommendations/explanation/:id
   async getExplanation(stackId: string): Promise<StackExplanation> {
-    await delay(350);
-    return {
-      ...mockExplanation,
-      recommendationId: stackId,
-    };
+    await delay(250);
+    return getExplanationForStack(stackId);
   },
 
   // GET /api/recommendations/history

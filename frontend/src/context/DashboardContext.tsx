@@ -23,6 +23,7 @@ interface DashboardContextType {
   syncNotification: string | null;
   handleSyncErp: () => Promise<void>;
   handleSubmitInputs: (data: StudentInputFormData) => Promise<boolean>;
+  handleInspectStack: (stackId: string) => Promise<void>;
   handleSelectStackForExplanation: (stackId: string) => void;
   handleSaveToHistory: (stack: RecommendationItem) => Promise<void>;
 }
@@ -122,7 +123,18 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [student]
   );
 
-  // Handler: Switch target stack for SHAP explanation
+  // Handler: Inspect stack inline on Recommendations screen without leaving tab
+  const handleInspectStack = useCallback(async (stackId: string) => {
+    setSelectedStackId(stackId);
+    try {
+      const exp = await recommendationApi.getExplanation(stackId);
+      setExplanation(exp);
+    } catch (err) {
+      console.error('Failed to load inline explanation for stack', stackId, err);
+    }
+  }, []);
+
+  // Handler: Switch target stack and navigate to full SHAP explanation screen
   const handleSelectStackForExplanation = useCallback(async (stackId: string) => {
     setSelectedStackId(stackId);
     try {
@@ -170,6 +182,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         syncNotification,
         handleSyncErp,
         handleSubmitInputs,
+        handleInspectStack,
         handleSelectStackForExplanation,
         handleSaveToHistory,
       }}
