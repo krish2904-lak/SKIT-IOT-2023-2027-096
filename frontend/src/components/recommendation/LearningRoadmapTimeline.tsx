@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { RoadmapStep } from '../../types';
 
 interface LearningRoadmapTimelineProps {
@@ -8,14 +8,33 @@ interface LearningRoadmapTimelineProps {
   roadmap: RoadmapStep[];
 }
 
+const STORAGE_KEY = 'f096_roadmap_completed_phases';
+
+function loadSavedPhases(): Record<string, boolean> {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export const LearningRoadmapTimeline: React.FC<LearningRoadmapTimelineProps> = ({
   stackId,
   stackTitle,
   estimatedTimeToLearn,
   roadmap,
 }) => {
-  const [completedPhases, setCompletedPhases] = useState<Record<string, boolean>>({});
+  const [completedPhases, setCompletedPhases] = useState<Record<string, boolean>>(loadSavedPhases);
   const [isCopied, setIsCopied] = useState(false);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(completedPhases));
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }, [completedPhases]);
 
   const togglePhase = (phaseKey: string) => {
     setCompletedPhases((prev) => ({
@@ -25,6 +44,7 @@ export const LearningRoadmapTimeline: React.FC<LearningRoadmapTimelineProps> = (
   };
 
   const completedCount = roadmap.filter((step) => completedPhases[`${stackId}-${step.phase}`]).length;
+  const progressPercent = roadmap.length ? Math.round((completedCount / roadmap.length) * 100) : 0;
 
   const handleCopyRoadmap = () => {
     if (!roadmap.length) return;
@@ -41,41 +61,56 @@ export const LearningRoadmapTimeline: React.FC<LearningRoadmapTimelineProps> = (
 
   return (
     <div className="space-y-4 pt-1">
-      {/* Header Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/80 rounded-2xl p-4">
-        <div>
-          <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-widest">
-            3-Phase Execution Pathway
-          </span>
-          <div className="text-xs text-slate-600 mt-0.5">
-            <strong className="text-slate-900">{completedCount}</strong> of{' '}
-            <strong className="text-slate-900">{roadmap.length}</strong> phases marked complete •
-            Target Horizon:{' '}
-            <span className="font-mono font-bold text-indigo-700">{estimatedTimeToLearn}</span>
+      {/* Header Bar with Progress */}
+      <div className="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-widest">
+              3-Phase Execution Pathway
+            </span>
+            <div className="text-xs text-slate-600 mt-0.5">
+              <strong className="text-slate-900">{completedCount}</strong> of{' '}
+              <strong className="text-slate-900">{roadmap.length}</strong> phases marked complete •
+              Target Horizon:{' '}
+              <span className="font-mono font-bold text-indigo-700">{estimatedTimeToLearn}</span>
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={handleCopyRoadmap}
+            className="btn-interactive px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-xl border border-slate-200 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 shadow-2xs self-start sm:self-auto"
+          >
+            {isCopied ? (
+              <span className="text-emerald-600 font-bold">✓ Roadmap Copied</span>
+            ) : (
+              <>
+                <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2"
+                  />
+                </svg>
+                <span>Copy Roadmap</span>
+              </>
+            )}
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={handleCopyRoadmap}
-          className="btn-interactive px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-xl border border-slate-200 text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 shadow-2xs self-start sm:self-auto"
-        >
-          {isCopied ? (
-            <span className="text-emerald-600 font-bold">✓ Roadmap Copied</span>
-          ) : (
-            <>
-              <svg className="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2"
-                />
-              </svg>
-              <span>Copy Roadmap</span>
-            </>
-          )}
-        </button>
+        {/* Phase Completion Progress Bar */}
+        <div className="flex items-center gap-3">
+          <div className="flex-1 h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+            <div
+              className="h-1.5 rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <span className="text-[11px] font-mono font-bold text-slate-600 shrink-0">
+            {progressPercent}% Done
+          </span>
+        </div>
       </div>
 
       {/* Timeline Steps */}

@@ -13,11 +13,14 @@ interface RecommendationFilterBarProps {
   categories: string[];
   difficultyFilter: DifficultyFilter;
   onDifficultyChange: (difficulty: DifficultyFilter) => void;
+  highMatchOnly: boolean;
+  onHighMatchOnlyChange: (value: boolean) => void;
   sortBy: SortOption;
   onSortChange: (sort: SortOption) => void;
   viewMode: ViewLayoutMode;
   onViewModeChange: (mode: ViewLayoutMode) => void;
   totalMatches: number;
+  onResetFilters: () => void;
   onNavigate: (tab: DashboardTab) => void;
 }
 
@@ -29,13 +32,22 @@ export const RecommendationFilterBar: React.FC<RecommendationFilterBarProps> = (
   categories,
   difficultyFilter,
   onDifficultyChange,
+  highMatchOnly,
+  onHighMatchOnlyChange,
   sortBy,
   onSortChange,
   viewMode,
   onViewModeChange,
   totalMatches,
+  onResetFilters,
   onNavigate,
 }) => {
+  const hasActiveFilters =
+    Boolean(searchKeyword.trim()) ||
+    selectedCategory !== 'All' ||
+    difficultyFilter !== 'ALL' ||
+    highMatchOnly;
+
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs space-y-4">
       {/* Top Row: Title + Search + Sort + Layout Mode */}
@@ -97,6 +109,19 @@ export const RecommendationFilterBar: React.FC<RecommendationFilterBarProps> = (
             <option value="Beginner">Beginner</option>
           </select>
 
+          {/* High Match Filter Toggle */}
+          <button
+            type="button"
+            onClick={() => onHighMatchOnlyChange(!highMatchOnly)}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition cursor-pointer ${
+              highMatchOnly
+                ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }`}
+          >
+            {highMatchOnly ? '✓ Match ≥ 80%' : 'Match ≥ 80%'}
+          </button>
+
           {/* Sort Selector */}
           <select
             value={sortBy}
@@ -146,22 +171,34 @@ export const RecommendationFilterBar: React.FC<RecommendationFilterBarProps> = (
         </div>
       </div>
 
-      {/* Bottom Row: Domain Track Pills */}
-      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
-        {categories.map((cat) => (
+      {/* Bottom Row: Domain Track Pills + Clear Action */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => onCategoryChange(cat)}
+              className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                selectedCategory === cat
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {hasActiveFilters && (
           <button
-            key={cat}
             type="button"
-            onClick={() => onCategoryChange(cat)}
-            className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-              selectedCategory === cat
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
-            }`}
+            onClick={onResetFilters}
+            className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer underline underline-offset-2"
           >
-            {cat}
+            Clear Filters
           </button>
-        ))}
+        )}
       </div>
     </div>
   );

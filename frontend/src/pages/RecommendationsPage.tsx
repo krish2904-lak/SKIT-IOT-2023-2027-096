@@ -52,6 +52,7 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [difficultyFilter, setDifficultyFilter] = useState<DifficultyFilter>('ALL');
+  const [highMatchOnly, setHighMatchOnly] = useState<boolean>(false);
   const [searchKeyword, setSearchKeyword] = useState<string>('');
   const [sortBy, setSortBy] = useState<SortOption>('MATCH');
   const [viewMode, setViewMode] = useState<ViewLayoutMode>('SPLIT');
@@ -60,6 +61,7 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({
   );
   const [savedStackIds, setSavedStackIds] = useState<string[]>([]);
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
+  const [isCopiedSpec, setIsCopiedSpec] = useState(false);
   const [showShapInline, setShowShapInline] = useState(true);
   const [activeSubTab, setActiveSubTab] = useState<'ARCHITECTURE' | 'ROADMAP'>('ARCHITECTURE');
   const inspectorRef = useRef<HTMLDivElement>(null);
@@ -72,6 +74,7 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({
           selectedCategory === 'All' ||
           r.category.toLowerCase().includes(selectedCategory.toLowerCase());
         const matchDiff = difficultyFilter === 'ALL' || r.difficulty === difficultyFilter;
+        const matchScoreThreshold = !highMatchOnly || r.matchScore >= 80;
         const matchSearch =
           !query ||
           r.title.toLowerCase().includes(query) ||
@@ -79,7 +82,7 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({
           r.whyRecommendedSnippet.toLowerCase().includes(query) ||
           r.technologies.some((t) => t.name.toLowerCase().includes(query)) ||
           r.targetRoles.some((role) => role.toLowerCase().includes(query));
-        return matchCat && matchDiff && matchSearch;
+        return matchCat && matchDiff && matchScoreThreshold && matchSearch;
       })
       .sort((a, b) => {
         if (sortBy === 'MATCH') return b.matchScore - a.matchScore;
@@ -88,7 +91,7 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({
         }
         return a.rank - b.rank;
       });
-  }, [recommendations, selectedCategory, difficultyFilter, searchKeyword, sortBy]);
+  }, [recommendations, selectedCategory, difficultyFilter, highMatchOnly, searchKeyword, sortBy]);
 
   const currentStack =
     filtered.find((r) => r.id === activeStackId) ??
@@ -116,9 +119,20 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({
     }
   };
 
+  const handleCopyStackSpec = (stack: RecommendationItem) => {
+    const techLines = stack.technologies
+      .map((t) => `- [${t.category}] ${t.name}${t.description ? `: ${t.description}` : ''}`)
+      .join('\n');
+    const text = `${stack.title} (${stack.matchScore}% Match | ${stack.difficulty} | ${stack.estimatedTimeToLearn})\nCategory: ${stack.category}\nTarget Roles: ${stack.targetRoles.join(', ')}\n\nCore Technologies:\n${techLines}\n\nWhy Recommended:\n${stack.whyRecommendedSnippet}`;
+    navigator.clipboard?.writeText(text);
+    setIsCopiedSpec(true);
+    setTimeout(() => setIsCopiedSpec(false), 2200);
+  };
+
   const resetFilters = () => {
     setSelectedCategory('All');
     setDifficultyFilter('ALL');
+    setHighMatchOnly(false);
     setSearchKeyword('');
     setSortBy('MATCH');
   };
@@ -151,11 +165,19 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({
     );
   }
 
+  const activeExplanation =
+    explanation && currentStack && explanation.recommendationId === currentStack.id
+      ? explanation
+      : null;
+
+  const isCurrentSaved = currentStack ? savedStackIds.includes(currentStack.id) : false;
+
   return (
     <div className="space-y-6 sm:space-y-7">
       {/* 1. Primary AI Recommendation Summary Hero */}
       <RecommendationSummaryHero
         topRecommendation={recommendations[0]}
+        runnerUpRecommendation={recommendations[1]}
         totalStacks={recommendations.length}
         studentSkills={studentSkills}
         onInspectTop={(stack) => handleSelectStack(stack, true)}
@@ -171,11 +193,14 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({
         categories={DOMAIN_CATEGORIES}
         difficultyFilter={difficultyFilter}
         onDifficultyChange={setDifficultyFilter}
+        highMatchOnly={highMatchOnly}
+        onHighMatchOnlyChange={setHighMatchOnly}
         sortBy={sortBy}
         onSortChange={setSortBy}
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         totalMatches={filtered.length}
+        onResetFilters={resetFilters}
         onNavigate={onNavigate}
       />
 
@@ -200,7 +225,7 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({
       {filtered.length === 0 ? (
         <EmptyState
           title="No Matching Technology Stacks Found"
-          description={`No recommended stacks matched your current filter criteria${searchKeyword ? ` ("${searchKeyword}")` : ''}. Try broadening the domain or difficulty filter.`}
+          description={`No recommended stacks matched your current filter criteria${searchKeyword ? ` ("${searchKeyword}")` : ''}. Try broadening the domain, match threshold, or difficulty filter.`}
           actionText="Reset All Filters"
           onAction={resetFilters}
         />
@@ -250,36 +275,60 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({
             {currentStack && (
               <div className="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-xs space-y-5">
                 {/* Stack Header */}
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between pb-4 border-b border-slate-100 gap-3">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-widest">
-                        Rank #{currentStack.rank} • {currentStack.category}
-                      </span>
-                      {currentStack.stackCode && (
-                        <span className="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
-                          {currentStack.stackCode}
+                <div className="flex flex-col gap-3 pb-4 border-b border-slate-100">
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-widest">
+                          Rank #{currentStack.rank} • {currentStack.category}
                         </span>
-                      )}
+                        {currentStack.stackCode && (
+                          <span className="text-[10px] font-mono text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                            {currentStack.stackCode}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-xl font-extrabold text-slate-900 mt-1 tracking-tight">
+                        {currentStack.title}
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Match:{' '}
+                        <strong className="text-emerald-700 font-mono">
+                          {currentStack.matchScore}%
+                        </strong>{' '}
+                        • Difficulty:{' '}
+                        <strong className="text-slate-800">{currentStack.difficulty}</strong> • Prep:{' '}
+                        <strong className="text-slate-800 font-mono">
+                          {currentStack.estimatedTimeToLearn}
+                        </strong>
+                      </p>
                     </div>
-                    <h3 className="text-xl font-extrabold text-slate-900 mt-1 tracking-tight">
-                      {currentStack.title}
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-1">
-                      Match:{' '}
-                      <strong className="text-emerald-700 font-mono">
-                        {currentStack.matchScore}%
-                      </strong>{' '}
-                      • Difficulty:{' '}
-                      <strong className="text-slate-800">{currentStack.difficulty}</strong> • Prep:{' '}
-                      <strong className="text-slate-800 font-mono">
-                        {currentStack.estimatedTimeToLearn}
-                      </strong>
-                    </p>
+
+                    {/* Quick Inspector Utility Actions */}
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyStackSpec(currentStack)}
+                        className="btn-interactive px-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 text-slate-700 rounded-xl text-[11px] font-semibold border border-slate-200 transition cursor-pointer"
+                      >
+                        {isCopiedSpec ? '✓ Copied Spec' : 'Copy Stack Spec'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleBookmark(currentStack)}
+                        className={`btn-interactive px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border transition cursor-pointer ${
+                          isCurrentSaved
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                        }`}
+                      >
+                        {isCurrentSaved ? '✓ Saved to History' : '+ Save to History'}
+                      </button>
+                    </div>
                   </div>
 
                   {/* Sub-Tab & SHAP Controls */}
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                     <div className="bg-slate-100/90 p-1 rounded-xl flex items-center text-xs border border-slate-200/60">
                       <button
                         type="button"
@@ -310,7 +359,7 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({
                       onClick={() => setShowShapInline((prev) => !prev)}
                       className="btn-interactive px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-semibold border border-indigo-200 transition cursor-pointer"
                     >
-                      {showShapInline ? 'Hide SHAP' : 'Show SHAP'}
+                      {showShapInline ? 'Hide Inline SHAP' : 'Show Inline SHAP'}
                     </button>
                   </div>
                 </div>
@@ -340,14 +389,32 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({
                       </div>
                     </div>
 
-                    {/* AI Rationale Callout */}
-                    <div className="bg-indigo-50/50 border border-indigo-200/70 rounded-2xl p-4 text-xs text-slate-700">
-                      <span className="font-bold text-indigo-950 block mb-1 tracking-tight">
-                        Why the AI Model Prioritized This Stack:
-                      </span>
-                      <p className="leading-relaxed text-slate-700">
-                        {currentStack.whyRecommendedSnippet}
-                      </p>
+                    {/* AI Rationale & Prerequisites Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                      <div className="bg-indigo-50/50 border border-indigo-200/70 rounded-2xl p-4 text-xs text-slate-700">
+                        <span className="font-bold text-indigo-950 block mb-1 tracking-tight">
+                          Why the AI Model Prioritized This Stack:
+                        </span>
+                        <p className="leading-relaxed text-slate-700">
+                          {currentStack.whyRecommendedSnippet}
+                        </p>
+                      </div>
+
+                      {activeExplanation && activeExplanation.learningPrerequisites.length > 0 && (
+                        <div className="bg-slate-50/90 border border-slate-200/80 rounded-2xl p-4 text-xs text-slate-700">
+                          <span className="font-bold text-slate-900 block mb-1.5 tracking-tight">
+                            Recommended Ramp-Up Prerequisites:
+                          </span>
+                          <ul className="space-y-1 text-slate-600">
+                            {activeExplanation.learningPrerequisites.slice(0, 3).map((item) => (
+                              <li key={item} className="flex items-start gap-1.5">
+                                <span className="text-indigo-600 font-bold">•</span>
+                                <span>{item}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -389,14 +456,21 @@ export const RecommendationsPage: React.FC<RecommendationsPageProps> = ({
             )}
 
             {/* Embedded Stack-Specific SHAP Feature Attribution Chart */}
-            {showShapInline && explanation && currentStack && (
-              <ShapWaterfallChart
-                baseConfidence={explanation.baseConfidence}
-                finalScore={currentStack.matchScore}
-                positiveFactors={explanation.topPositiveFactors}
-                negativeFactors={explanation.topNegativeFactors}
-                stackTitle={currentStack.title}
-              />
+            {showShapInline && currentStack && (
+              activeExplanation ? (
+                <ShapWaterfallChart
+                  baseConfidence={activeExplanation.baseConfidence}
+                  finalScore={currentStack.matchScore}
+                  positiveFactors={activeExplanation.topPositiveFactors}
+                  negativeFactors={activeExplanation.topNegativeFactors}
+                  stackTitle={currentStack.title}
+                />
+              ) : (
+                <div className="bg-white rounded-2xl border border-slate-200/90 p-6 shadow-xs animate-pulse space-y-3">
+                  <div className="h-4 w-48 bg-slate-200 rounded" />
+                  <div className="h-24 bg-slate-100 rounded-xl" />
+                </div>
+              )
             )}
           </div>
         </div>
