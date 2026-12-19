@@ -139,12 +139,15 @@ Recommendation Response (JSON matching Frontend & Gateway contracts)
 
 ## 9. FastAPI Microservice Integration
 
-The inference engine is exposed via RESTful endpoints in `ai-service/app/main.py`:
-- `GET /health`: Basic health check.
-- `GET /api/v1/model-info`: Status, metrics, feature count, and model version.
+The inference engine is exposed via modular RESTful endpoints in `ai-service/app/`:
+- `GET /health`: Baseline service liveness check (`{"status": "ok", "service": "ai-service"}`).
+- `GET /api/v1/health/details`: Extended status including SQLite DB connectivity and ERP adapter mode.
+- `GET /api/v1/model/info` (and legacy `GET /api/v1/model-info`): Model version, `feature_count` (48), `stack_list` (7 stacks), and evaluation metrics.
 - `GET /api/v1/tech-stacks`: Full catalog of 7 technology stacks, component technologies, and 3-phase roadmaps.
-- `POST /api/v1/recommend`: Accepts student profile, returns top-K ranked recommendations, match scores, why-recommended snippets, and 3-phase learning roadmaps.
-- `POST /api/v1/explain`: Accepts student profile and optional stack code, returning transparent feature attributions (SHAP weights), positive drivers, bridgeable gaps with remedies, and learning prerequisites.
+- `POST /api/v1/recommend`: Accepts student profile, returns top-K ranked recommendations, match scores, TF-IDF similarity scores, matched/missing skills, next-to-learn items, why-recommended snippets, and 3-phase learning roadmaps (`?explain=true` attaches TreeSHAP attributions).
+- `POST /api/v1/explain` & `GET /api/v1/explain/global-importance`: Detailed TreeSHAP explanations (`StackExplanation` contract) and global mean absolute SHAP feature ranking.
+- `POST /api/v1/resume/extract` & `POST /api/v1/recommend/from-resume`: In-memory `.pdf`/`.docx`/`.txt`/pasted-text resume extraction (5 MB limit) and end-to-end recommendation.
+- OpenAPI 3.x specification exported to `docs/openapi.json` (regenerate via `python scripts/export_openapi.py`); gateway guide documented in `docs/integration-guide-node-gateway.md`.
 
 ```bash
 # Start FastAPI AI Service (from repository root)
@@ -226,4 +229,13 @@ Sprint 4 introduces an automated resume extraction pipeline encapsulated under `
    - `POST /api/v1/resume/extract`: Ingests resume file or text, returning extracted competencies, 48-feature mapping, and field-level confidences.
    - `POST /api/v1/recommend/from-resume`: End-to-end ingestion, mapping, profile merging, and Random Forest inference with optional TreeSHAP explanation (`?explain=true`).
    - Detailed schema and integration examples are documented in `docs/resume-extraction-api-contract.md`.
+
+---
+
+## 14. Profile Analysis, Missing-Skill Identification & TF-IDF Cosine Similarity
+
+To complement Random Forest probability ranking and TreeSHAP attributions, `model.recommendation.analyzer` adds deterministic NLP and gap analysis:
+- **`StackSimilarityScorer` (TF-IDF + Cosine Similarity):** Vectorizes each of the 7 technology stack specifications (title, category, summary, technologies, target roles, roadmap topics) using unigram/bigram `TfidfVectorizer` and computes cosine similarity `[0.0, 1.0]` against a weighted student skill/interest/goal document.
+- **`analyze_stack_fit()`:** Computes per-stack `matched_skills`, `missing_skills`, and prioritized `next_to_learn` modules (drawn from `STACK_FEATURE_MAPPING` remedies and Phase 1 roadmap topics), attached additively to every recommendation item.
+- **`analyze_student_profile()`:** Computes an aggregate `profile_readiness_score` (`0–100`) combining academic standing (40%), skill breadth across 5 technical categories (40%), and portfolio experience (20%), plus `top_similar_stacks` via TF-IDF cosine similarity.
 

@@ -239,10 +239,10 @@ class RuleBasedExtractor(ResumeExtractor):
                     in_project_section = False
                     continue
 
-                if line_s.startswith(("-", "*", "â€¢", "1.", "2.", "3.", "4.", "5.", ">")):
+                if line_s.startswith(("-", "*", "\u2022", "1.", "2.", "3.", "4.", "5.", ">")):
                     project_count += 1
                     if len(projects) < 5:
-                        clean_proj = re.sub(r"^[-*â€¢\d.>]+\s*", "", line_s)
+                        clean_proj = re.sub(r"^[-*\u2022\d.>]+\s*", "", line_s)
                         if len(clean_proj) > 10:
                             projects.append(clean_proj[:120])
 
@@ -329,9 +329,18 @@ Rules:
         fallback_extractor: Optional[ResumeExtractor] = None,
         http_client: Optional[httpx.Client] = None,
     ):
-        self.api_key = api_key or os.getenv("GEMINI_API_KEY") or os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or ""
-        self.base_url = base_url or os.getenv("LLM_BASE_URL", "https://api.openai.com/v1")
-        self.model_name = model_name or os.getenv("LLM_MODEL", "gpt-4o-mini")
+        gemini_key = os.getenv("GEMINI_API_KEY", "")
+        generic_key = os.getenv("LLM_API_KEY") or os.getenv("OPENAI_API_KEY") or ""
+        self.api_key = api_key or generic_key or gemini_key
+        using_gemini_only = bool(not api_key and not generic_key and gemini_key)
+        default_base_url = (
+            "https://generativelanguage.googleapis.com/v1beta/openai"
+            if using_gemini_only
+            else "https://api.openai.com/v1"
+        )
+        default_model = "gemini-2.5-flash" if using_gemini_only else "gpt-4o-mini"
+        self.base_url = base_url or os.getenv("LLM_BASE_URL", default_base_url)
+        self.model_name = model_name or os.getenv("LLM_MODEL_NAME") or os.getenv("LLM_MODEL") or default_model
         self.fallback = fallback_extractor or RuleBasedExtractor()
         self.http_client = http_client
 
