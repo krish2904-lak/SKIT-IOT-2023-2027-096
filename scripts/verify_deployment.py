@@ -95,6 +95,42 @@ def verify_inprocess() -> int:
         assert len(resume_res.json().get("extracted_skills", [])) >= 3
         print("[SMOKE] /api/v1/resume/extract -> competency extraction OK")
 
+        global_imp = client.get("/api/v1/explain/global-importance?top_n=5")
+        assert global_imp.status_code == 200, f"/api/v1/explain/global-importance returned {global_imp.status_code}"
+        assert len(global_imp.json().get("global_feature_importance", [])) == 5
+        print("[SMOKE] /api/v1/explain/global-importance -> top 5 global drivers OK")
+
+        import io
+        import json
+        from docx import Document
+
+        doc = Document()
+        doc.add_paragraph("Skills: Python, Linux, AWS, Terraform. Built 3 cloud projects.")
+        doc_buf = io.BytesIO()
+        doc.save(doc_buf)
+        from_resume = client.post(
+            "/api/v1/recommend/from-resume?explain=true&top_k=3",
+            files={
+                "file": (
+                    "smoke_resume.docx",
+                    doc_buf.getvalue(),
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                )
+            },
+            data={
+                "manual_profile": json.dumps(
+                    {
+                        "cgpa": 9.0,
+                        "interests": ["cloud_devops"],
+                        "skills": [{"name": "docker", "level": "advanced", "source": "SELF_REPORTED"}],
+                    }
+                )
+            },
+        )
+        assert from_resume.status_code == 200, f"/api/v1/recommend/from-resume returned {from_resume.status_code}"
+        assert from_resume.json().get("primary_recommendation", {}).get("explanation") is not None
+        print("[SMOKE] /api/v1/recommend/from-resume?explain=true -> DOCX + SHAP OK")
+
     print("[SMOKE] All in-process deployment smoke checks PASSED.")
     return 0
 

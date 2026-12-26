@@ -2,7 +2,7 @@
 
 **Author & Deployment Lead:** Saloni Jain (Data, Testing & Deployment)  
 **Project ID:** SKIT/DS/2023-2027/CSE-F-096  
-**Last Updated:** December 15, 2026  
+**Last Updated:** December 26, 2026  
 
 ---
 
@@ -72,7 +72,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs four verification jobs on every
 
 1. **`python-qa`**: Installs `requirements-dev.txt`, executes `python tests/run_all_qa_tests.py` (55/55 QA checks including deployment configuration parity and service startup smoke tests), and runs `pytest tests/ -v`.
 2. **`backend-tests`**: Installs `backend` dependencies via `npm ci` and executes `npm test` (`node --test tests/*.test.js` covering health endpoints, error middleware, and Mongoose models).
-3. **`frontend-check`**: Installs `frontend` dependencies via `npm ci`, runs `npm run lint` (Oxlint), and builds the production bundle (`npm run build`).
+3. **`frontend-check`**: Installs `frontend` dependencies via `npm ci`, runs `npm run lint` (Oxlint), executes `npm test` (`frontend/tests/skillMatchUtils.test.ts`), and builds the production bundle (`npm run build`).
 4. **`docker-and-smoke`**: Validates `docker-compose.yml` via `docker compose config -q`, builds all service container images via `docker compose build`, and runs `python scripts/verify_deployment.py --mode=inprocess`.
 
 ### Smoke Verification Commands

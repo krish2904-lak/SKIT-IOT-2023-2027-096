@@ -3,8 +3,8 @@
 **Author & QA Lead:** Saloni Jain (Data, Testing & Deployment)  
 **Project ID:** SKIT/DS/2023-2027/CSE-F-096  
 **Mentor:** Dr. Archika Jain  
-**Current Date:** December 15, 2026  
-**Version:** 1.7.0 — Sprint 4 Week 14 E2E Resume/SHAP Smoke, Proxy Hardening & CI Build Pass  
+**Current Date:** December 26, 2026  
+**Version:** 1.8.0 — Sprint 4 Week 15 Frontend Unit Tests, Full Smoke Matrix & CI Gating Pass  
 
 ---
 
@@ -49,7 +49,7 @@ This document specifies the Quality Assurance (QA) and testing framework develop
 └──────────────────────────┴─────────────────────┴──────────────┘
 ```
 
-In addition, the Node.js Backend Gateway includes automated HTTP/middleware and Mongoose model schema tests (`backend/tests/health.test.js` and `backend/tests/models.test.js`, 9/9 passing via `npm test`).
+In addition, the Node.js Backend Gateway includes automated HTTP/middleware and Mongoose model schema tests (`backend/tests/health.test.js` and `backend/tests/models.test.js`, 9/9 passing via `npm test`), and the React Frontend includes automated unit tests (`frontend/tests/skillMatchUtils.test.ts`, 4/4 passing via `npm test`).
 
 ---
 
@@ -122,6 +122,7 @@ In addition, the Node.js Backend Gateway includes automated HTTP/middleware and 
 ### 3.11 Live FastAPI Service Startup & Smoke QA (`tests/test_service_smoke_qa.py` & `scripts/verify_deployment.py`)
 - **Lifespan Warm-Up & Model Readiness:** Verifies `/health` and `/api/v1/model-info` report `ready` with 48 features and 7 target classes.
 - **Cross-Endpoint E2E Contracts:** Validates `/api/v1/tech-stacks` (7 stacks with 3-phase roadmaps), `/api/v1/recommend?explain=true`, `/api/v1/explain`, `/api/v1/explain/global-importance`, `/api/v1/resume/extract` (`200 OK` text extraction + `415` unsupported extension rejection), and `/api/v1/recommend/from-resume` with `"Manual Wins"` override.
+- **Frontend Recommendation & Taxonomy Suite (`frontend/tests/skillMatchUtils.test.ts`):** Validates `findMatchingStudentSkill` alias matching, `computeStackSkillCoverage` coverage ratios, `TECH_LAYER_META` completeness across all 6 categories, and `DOMAIN_CATALOG` uniqueness/invariants via Node's TypeScript test runner.
 
 ---
 
@@ -139,9 +140,9 @@ Or via pytest (when dev dependencies are installed):
 pytest tests/test_*_qa.py tests/test_dataset_schema.py -v
 ```
 
-To execute backend gateway tests and frontend checks:
+To execute backend gateway tests and frontend lint/test/build checks:
 
 ```bash
 cd backend && npm test
-cd frontend && npm run lint && npm run build
+cd frontend && npm run lint && npm test && npm run build
 ```
