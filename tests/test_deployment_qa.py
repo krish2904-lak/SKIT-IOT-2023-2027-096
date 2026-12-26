@@ -182,6 +182,10 @@ class TestDeploymentQA:
         smoke_script = self.root / "scripts" / "verify_deployment.py"
         assert smoke_script.exists() and smoke_script.stat().st_size > 0
 
+        fe_pkg = json.loads((self.root / "frontend" / "package.json").read_text(encoding="utf-8"))
+        assert "test" in fe_pkg.get("scripts", {}), "frontend/package.json must define a test script"
+        assert (self.root / "frontend" / "tests" / "skillMatchUtils.test.ts").exists()
+
         metadata_path = self.root / "model" / "saved_models" / "model_metadata.json"
         dataset_path = self.root / "model" / "data" / "student_tech_stack_dataset.csv"
         taxonomy_path = self.root / "model" / "resume" / "skills_taxonomy.json"

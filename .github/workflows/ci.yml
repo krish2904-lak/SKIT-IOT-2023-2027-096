@@ -86,6 +86,9 @@ jobs:
       - name: Run Oxlint
         run: npm run lint
 
+      - name: Run Frontend Unit Tests
+        run: npm test
+
       - name: Build Production Bundle
         run: npm run build
 
