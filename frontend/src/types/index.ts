@@ -80,8 +80,10 @@ export interface RoadmapStep {
 
 export interface RecommendationItem {
   id: string;
+  stackCode?: string;
   title: string;
   category: string;
+  summary?: string;
   matchScore: number; // 0-100%
   difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
   estimatedTimeToLearn: string;

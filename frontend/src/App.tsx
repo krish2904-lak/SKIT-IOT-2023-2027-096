@@ -23,6 +23,7 @@ function DashboardContent() {
     syncNotification,
     handleSyncErp,
     handleSubmitInputs,
+    handleInspectStack,
     handleSelectStackForExplanation,
     handleSaveToHistory,
   } = useDashboard();
@@ -69,6 +70,9 @@ function DashboardContent() {
         <RecommendationsPage
           recommendations={recommendations}
           explanation={explanation}
+          studentSkills={student?.skills ?? []}
+          isLoading={isLoadingRecs}
+          onInspectStack={handleInspectStack}
           onSelectStackForExplanation={handleSelectStackForExplanation}
           onSaveToHistory={handleSaveToHistory}
           onNavigate={setActiveTab}

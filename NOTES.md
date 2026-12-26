@@ -49,6 +49,22 @@ This document records architectural decisions, working assumptions, and integrat
 
 ---
 
+## Sprint 3 — Recommendation Technology Stack Display Screens
+
+- **Full 7-Stack Catalog & Stack-Specific SHAP Mock Alignment (`frontend/src/mocks/`):**
+  - Expanded `recommendation.ts` to cover all 7 ML catalog stacks (`MERN_FULL_STACK`, `IOT_EMBEDDED_SYSTEMS`, `AI_ML_ENGINEERING`, `CLOUD_DEVOPS`, `DATA_ANALYTICS`, `MOBILE_APP_DEV`, `CYBERSECURITY`) with component layer descriptions and 3-phase roadmaps aligned to `model/recommendation/tech_stacks.py`.
+  - Updated `explanation.ts` and `mockApi.ts` with `getExplanationForStack()` so selecting any stack dynamically renders stack-relevant positive/negative SHAP drivers.
+- **Modular Recommendation UI Components (`frontend/src/components/recommendation/`):**
+  - **`RecommendationSummaryHero`:** Highlights the #1 primary recommended stack with an SVG circular match score gauge, #2 runner-up indicator, prep horizon, and live overlap percentage against the student's existing skills.
+  - **`RecommendationFilterBar`:** Live search (by stack title, tool, or role), domain category filters, difficulty filter, `Match ≥ 80%` threshold toggle, sort selector (`MATCH`, `RANK`, `PREP`), clear-filters action, and `Split Inspector` / `Catalog Grid` layout toggle.
+  - **`RecommendationCard`:** Ranked recommendation card with visual compatibility progress bar, skill coverage ratio, preview tech badges, and history bookmarking.
+  - **`TechStackLayerBreakdown`:** Groups recommended technologies by architectural layer (`Frontend`, `Backend`, `Database`, `DevOps`, `AI_ML`, `IoT`), with an interactive architecture pipeline strip, layer focus filter, `All / In Profile / To Learn` coverage filter, readiness progress bar, and provenance tags (`ERP Verified`, `Resume`, `Self-Rated`).
+  - **`LearningRoadmapTimeline`:** Interactive 3-phase execution timeline with `localStorage`-persisted milestone completion toggles, progress meter, recommended resources, and copy-to-clipboard support.
+- **Inline Inspector Ergonomics (`DashboardContext.tsx` & `RecommendationsPage.tsx`):**
+  - Added `handleInspectStack` so clicking a stack card updates the inline detail inspector and SHAP waterfall chart on the Recommendations screen without forcing an immediate tab switch, while surfacing ramp-up prerequisites, `Copy Stack Spec`, and inline history bookmarking.
+
+---
+
 ## Sprint 4: Resume Analysis & TreeSHAP Explainability
 
 - **Sprint Window:** 01/11/2026 – 02/01/2027 (Form-2 Evaluation Period)
