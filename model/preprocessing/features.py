@@ -143,6 +143,8 @@ SKILL_LEVEL_WEIGHTS: Dict[str, float] = {
     "beginner": 1.0,
     "intermediate": 2.0,
     "advanced": 3.0,
+    "expert": 3.0,
+    "unknown": 1.5,
 }
 
 # Target Tech-Stack Recommendation Labels

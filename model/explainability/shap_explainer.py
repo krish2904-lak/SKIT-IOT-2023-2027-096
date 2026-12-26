@@ -338,17 +338,27 @@ class ShapExplainer:
             top_contributions: List[Dict[str, Any]] = []
             for f_idx in top_feat_indices:
                 f_name = self.feature_names[f_idx]
+                f_label = get_feature_label(f_name)
                 f_val = float(feat_1d[f_idx])
                 s_val = float(class_shap[f_idx])
                 direction = "supports" if s_val >= 0.0 else "reduces"
+                note = self._generate_factor_note(f_name, f_label, f_val, s_val, meta["title"])
 
                 top_contributions.append({
                     "feature": f_name,
-                    "label": get_feature_label(f_name),
+                    "label": f_label,
                     "value": round(f_val, 4),
                     "shap_value": round(s_val, 4),
                     "direction": direction,
+                    "explanation_note": note,
                 })
+
+            target_info = STACK_FEATURE_MAPPING.get(stack_code, {})
+            prereqs = target_info.get("prerequisites", [
+                "Core Programming Foundations (OOP)",
+                "Data Structures & Algorithms",
+                "Command-Line & Version Control",
+            ])
 
             # Synthesize short summary
             supports = [f["label"] for f in top_contributions if f["direction"] == "supports"]
@@ -371,6 +381,7 @@ class ShapExplainer:
                 "explanation": {
                     "summary": summary,
                     "top_features": top_contributions,
+                    "learning_prerequisites": prereqs,
                 },
             })
 

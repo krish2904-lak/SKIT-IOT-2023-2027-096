@@ -39,6 +39,7 @@ class StudentProfileRequest(BaseModel):
     )
     projects_completed: Optional[int] = Field(1, ge=0, le=20)
     certifications_count: Optional[int] = Field(0, ge=0, le=10)
+    career_goal: Optional[str] = Field(None, description="Optional student target career role")
     top_k: Optional[int] = Field(3, ge=1, le=7, description="Number of top recommendations to return")
     resume_uploaded: Optional[bool] = Field(False, description="Flag indicating if resume was parsed")
     resume_data: Optional[Dict[str, Any]] = Field(None, description="Optional raw resume extraction data")
@@ -65,6 +66,7 @@ class FeatureContributionItem(BaseModel):
     value: float = Field(..., description="Student feature value [0.0 - 1.0]", examples=[1.0])
     shap_value: float = Field(..., description="SHAP attribution impact value", examples=[0.1829])
     direction: str = Field(..., description="Impact direction ('supports' or 'reduces')", examples=["supports"])
+    explanation_note: Optional[str] = Field(None, description="Plain-language explanation note for this feature")
 
 
 class ItemExplanationSchema(BaseModel):
@@ -79,6 +81,10 @@ class ItemExplanationSchema(BaseModel):
         ...,
         description="Top contributing features sorted by absolute SHAP value impact",
     )
+    learning_prerequisites: Optional[List[str]] = Field(
+        None,
+        description="Foundational prerequisites for mastering this technology stack",
+    )
 
 
 class RecommendationItemResponse(BaseModel):
@@ -87,11 +93,15 @@ class RecommendationItemResponse(BaseModel):
     title: str
     category: str
     matchScore: float
+    similarity_score: Optional[float] = Field(None, description="TF-IDF cosine similarity score [0.0 - 1.0]")
     difficulty: str
     estimatedTimeToLearn: str
     targetRoles: List[str]
     technologies: List[TechItem]
     whyRecommendedSnippet: str
+    matched_skills: Optional[List[str]] = Field(None, description="Student skills matching this stack")
+    missing_skills: Optional[List[str]] = Field(None, description="Critical skills missing for this stack")
+    next_to_learn: Optional[List[str]] = Field(None, description="Prioritized next learning topics/modules")
     rank: int
     roadmap: Optional[List[RoadmapStepSchema]] = None
     explanation: Optional[ItemExplanationSchema] = Field(
@@ -112,6 +122,7 @@ class RecommendationResponse(BaseModel):
         description="Alias for all_ranked_stacks containing full recommendations with optional explanations",
     )
     active_student_features: List[Dict[str, Any]]
+    history_id: Optional[str] = Field(None, description="Persisted recommendation history record ID if saved")
 
 
 class FeatureImpactSchema(BaseModel):
@@ -163,3 +174,53 @@ from .resume.schemas import (
     ResumeExtractResponse,
     ResumeTextExtractRequest,
 )
+
+
+# ------------------------------------------------------------------
+# Backend Auth, Profile, ERP & History Schemas (Additive)
+# ------------------------------------------------------------------
+
+class RegisterRequest(BaseModel):
+    email: str = Field(..., min_length=5, description="Student institutional email")
+    password: str = Field(..., min_length=6, description="Account password (min 6 chars)")
+    full_name: str = Field(..., min_length=2, description="Student display name")
+    student_id: str = Field(..., min_length=3, description="Institutional ERP roll or student ID")
+    branch: Optional[str] = Field("CSE (IoT)")
+    semester: Optional[int] = Field(6, ge=1, le=8)
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., min_length=5)
+    password: str = Field(..., min_length=6)
+
+
+class ProfileUpdateRequest(BaseModel):
+    branch: Optional[str] = None
+    semester: Optional[int] = Field(None, ge=1, le=8)
+    cgpa: Optional[float] = Field(None, ge=0.0, le=10.0)
+    projects_completed: Optional[int] = Field(None, ge=0, le=50)
+    certifications_count: Optional[int] = Field(None, ge=0, le=30)
+    career_goal: Optional[str] = None
+    learning_pace: Optional[str] = Field(None, pattern="^(self_paced|balanced|intensive)$")
+    weekly_hours: Optional[int] = Field(None, ge=1, le=80)
+
+
+class SkillsUpdateRequest(BaseModel):
+    skills: List[StudentSkillInput] = Field(default_factory=list)
+
+
+class InterestItemInput(BaseModel):
+    domain: str = Field(..., min_length=2)
+    priority: Optional[int] = Field(1, ge=1)
+    source: Optional[str] = Field("STUDENT_SELECTED")
+
+
+class InterestsUpdateRequest(BaseModel):
+    interests: List[InterestItemInput] = Field(default_factory=list)
+
+
+class ERPSyncRequest(BaseModel):
+    external_student_id: Optional[str] = Field(
+        None,
+        description="Optional ERP student ID override; defaults to authenticated student's ERP ID",
+    )

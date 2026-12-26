@@ -1,0 +1,2948 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "F-096 AI & Backend Service",
+    "description": "Personalized AI Technology Stack Recommendation & Student Backend Service with SQLite Relational Persistence, JWT Authentication, College ERP Adapter, TreeSHAP Explainability, TF-IDF Similarity, and Resume Extraction.",
+    "version": "1.2.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health Check",
+        "description": "Preserved baseline health check endpoint for gateway and QA compatibility.",
+        "operationId": "health_check_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Check Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/details": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health Check Details",
+        "description": "Extended health endpoint reporting relational database and ERP adapter status.",
+        "operationId": "health_check_details_api_v1_health_details_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Check Details Api V1 Health Details Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-info": {
+      "get": {
+        "tags": [
+          "Model"
+        ],
+        "summary": "Get Model Info",
+        "description": "Returns metadata, accuracy, and active configuration of the trained model.",
+        "operationId": "get_model_info_api_v1_model_info_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Model Info Api V1 Model Info Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model/info": {
+      "get": {
+        "tags": [
+          "Model"
+        ],
+        "summary": "Get Gateway Model Info",
+        "description": "Gateway-facing model status endpoint returning model version, feature count,\nand supported technology stack list.",
+        "operationId": "get_gateway_model_info_api_v1_model_info_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Gateway Model Info Api V1 Model Info Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tech-stacks": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get Available Tech Stacks",
+        "description": "Returns the catalog of all 7 supported technology stack categories and details.",
+        "operationId": "get_available_tech_stacks_api_v1_tech_stacks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Available Tech Stacks Api V1 Tech Stacks Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Register Student",
+        "description": "Registers a new student account and initializes their profile.",
+        "operationId": "register_student_api_v1_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Register Student Api V1 Auth Register Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Login Student",
+        "description": "Authenticates student credentials and issues an HS256 JWT Bearer token.",
+        "operationId": "login_student_api_v1_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Login Student Api V1 Auth Login Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Get Authenticated User",
+        "description": "Returns the currently authenticated student's account metadata.",
+        "operationId": "get_authenticated_user_api_v1_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get Authenticated User Api V1 Auth Me Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/profiles/me": {
+      "get": {
+        "tags": [
+          "Student Profiles"
+        ],
+        "summary": "Get My Profile",
+        "description": "Returns the authenticated student's profile, skills, interests, and latest ERP snapshot.",
+        "operationId": "get_my_profile_api_v1_profiles_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Get My Profile Api V1 Profiles Me Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Student Profiles"
+        ],
+        "summary": "Update My Profile",
+        "description": "Updates student profile fields (branch, semester, CGPA, projects, goals, learning pace).",
+        "operationId": "update_my_profile_api_v1_profiles_me_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Update My Profile Api V1 Profiles Me Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/profiles/me/skills": {
+      "put": {
+        "tags": [
+          "Student Profiles"
+        ],
+        "summary": "Update My Skills",
+        "description": "Normalizes and persists declared technical skills for the authenticated student.",
+        "operationId": "update_my_skills_api_v1_profiles_me_skills_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkillsUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Update My Skills Api V1 Profiles Me Skills Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/profiles/me/interests": {
+      "put": {
+        "tags": [
+          "Student Profiles"
+        ],
+        "summary": "Update My Interests",
+        "description": "Normalizes and persists declared career interest domains for the authenticated student.",
+        "operationId": "update_my_interests_api_v1_profiles_me_interests_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InterestsUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Update My Interests Api V1 Profiles Me Interests Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/profiles/me/analysis": {
+      "get": {
+        "tags": [
+          "Student Profiles"
+        ],
+        "summary": "Analyze My Profile",
+        "description": "Computes AI readiness score, skill coverage, academic standing, and TF-IDF stack similarities.",
+        "operationId": "analyze_my_profile_api_v1_profiles_me_analysis_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Analyze My Profile Api V1 Profiles Me Analysis Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/erp/students/{student_id}": {
+      "get": {
+        "tags": [
+          "ERP Integration"
+        ],
+        "summary": "Get Erp Student Record",
+        "description": "Retrieves institutional academic records and subject-wise marks for a student ID.\nCurrently backed by `MockERPAdapter` (clearly marked `is_mock: true`).",
+        "operationId": "get_erp_student_record_api_v1_erp_students__student_id__get",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Erp Student Record Api V1 Erp Students  Student Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/erp/sync": {
+      "post": {
+        "tags": [
+          "ERP Integration"
+        ],
+        "summary": "Sync Student Erp Record",
+        "description": "Synchronizes the authenticated student's ERP snapshot into persistent storage\nand updates profile academic attributes.",
+        "operationId": "sync_student_erp_record_api_v1_erp_sync_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/ERPSyncRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Sync Student Erp Record Api V1 Erp Sync Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/resume/parse": {
+      "post": {
+        "tags": [
+          "Resume Extraction"
+        ],
+        "summary": "Parse Student Resume",
+        "description": "Legacy resume upload endpoint (PDF and DOCX). Preserved for 100% backward compatibility.",
+        "operationId": "parse_student_resume_api_v1_resume_parse_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_parse_student_resume_api_v1_resume_parse_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeParseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/resume/extract": {
+      "post": {
+        "tags": [
+          "Resume Extraction"
+        ],
+        "summary": "Extract Resume Competencies",
+        "description": "Extracts skills, domains, projects, certifications, and academic hints from a resume\n(PDF, DOCX, TXT, or pasted text). Maps to the 48-feature schema with per-field confidences.",
+        "operationId": "extract_resume_competencies_api_v1_resume_extract_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_extract_resume_competencies_api_v1_resume_extract_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResumeExtractResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/recommend": {
+      "post": {
+        "tags": [
+          "Recommendation"
+        ],
+        "summary": "Recommend Tech Stack",
+        "description": "Receives student profile input (academic scores, skills, interests, optional resume features)\nand returns top-K ranked tech-stack recommendations with matched/missing skills and learning paths.",
+        "operationId": "recommend_tech_stack_api_v1_recommend_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "explain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "When true, attaches TreeSHAP feature contributions and summary",
+              "default": false,
+              "title": "Explain"
+            },
+            "description": "When true, attaches TreeSHAP feature contributions and summary"
+          },
+          {
+            "name": "save_history",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "When true and authenticated, persists recommendation history",
+              "default": false,
+              "title": "Save History"
+            },
+            "description": "When true and authenticated, persists recommendation history"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentProfileRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recommend/explain": {
+      "post": {
+        "tags": [
+          "Recommendation"
+        ],
+        "summary": "Recommend With Explanation",
+        "description": "Convenience alias returning top-K recommendations with TreeSHAP explanations.",
+        "operationId": "recommend_with_explanation_api_v1_recommend_explain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/recommend/from-resume": {
+      "post": {
+        "tags": [
+          "Recommendation"
+        ],
+        "summary": "Recommend From Student Resume",
+        "description": "End-to-end pipeline: extracts competencies from resume (file or text), merges with\nmanual student profile inputs (manual wins on conflict), and returns ranked tech stacks.",
+        "operationId": "recommend_from_student_resume_api_v1_recommend_from_resume_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "explain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "When true, attaches TreeSHAP feature contributions",
+              "default": false,
+              "title": "Explain"
+            },
+            "description": "When true, attaches TreeSHAP feature contributions"
+          },
+          {
+            "name": "top_k",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 7,
+              "minimum": 1,
+              "description": "Number of top recommendations to return",
+              "default": 3,
+              "title": "Top K"
+            },
+            "description": "Number of top recommendations to return"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_recommend_from_student_resume_api_v1_recommend_from_resume_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recommend/me": {
+      "post": {
+        "tags": [
+          "Recommendation"
+        ],
+        "summary": "Recommend For Authenticated Student",
+        "description": "Generates and persists personalized recommendations directly from the authenticated\nstudent's stored profile, skills, interests, and synced ERP academic snapshot.",
+        "operationId": "recommend_for_authenticated_student_api_v1_recommend_me_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "explain",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Include TreeSHAP feature explanations",
+              "default": true,
+              "title": "Explain"
+            },
+            "description": "Include TreeSHAP feature explanations"
+          },
+          {
+            "name": "top_k",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 7,
+              "minimum": 1,
+              "default": 3,
+              "title": "Top K"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recommendations/history": {
+      "get": {
+        "tags": [
+          "Recommendation"
+        ],
+        "summary": "List Recommendation History",
+        "description": "Returns persisted recommendation history scoped to the authenticated student.",
+        "operationId": "list_recommendation_history_api_v1_recommendations_history_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Recommendation History Api V1 Recommendations History Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/recommendations/history/{record_id}": {
+      "get": {
+        "tags": [
+          "Recommendation"
+        ],
+        "summary": "Get Recommendation History Item",
+        "description": "Returns a single persisted recommendation snapshot for the authenticated student.",
+        "operationId": "get_recommendation_history_item_api_v1_recommendations_history__record_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Recommendation History Item Api V1 Recommendations History  Record Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Recommendation"
+        ],
+        "summary": "Delete Recommendation History Item",
+        "description": "Deletes a recommendation history item owned by the authenticated student.",
+        "operationId": "delete_recommendation_history_item_api_v1_recommendations_history__record_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "record_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Record Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Delete Recommendation History Item Api V1 Recommendations History  Record Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/explain": {
+      "post": {
+        "tags": [
+          "Explainability"
+        ],
+        "summary": "Explain Tech Stack Recommendation",
+        "description": "Computes exact TreeSHAP explainability insights for a student profile:\nbaseConfidence, summaryText, top 5 positive factors, top 5 negative factors,\nbridgeable remedies, and learning prerequisites.",
+        "operationId": "explain_tech_stack_recommendation_api_v1_explain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExplanationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StackExplanationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/explain/global-importance": {
+      "get": {
+        "tags": [
+          "Explainability"
+        ],
+        "summary": "Get Global Shap Importance",
+        "description": "Computes global feature importance across dataset samples via mean absolute SHAP value.",
+        "operationId": "get_global_shap_importance_api_v1_explain_global_importance_get",
+        "parameters": [
+          {
+            "name": "top_n",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 48,
+              "minimum": 1,
+              "default": 15,
+              "title": "Top N"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Global Shap Importance Api V1 Explain Global Importance Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AcademicScoresInput": {
+        "properties": {
+          "web_technologies": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Web Technologies",
+            "default": 70.0
+          },
+          "dbms": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dbms",
+            "default": 70.0
+          },
+          "dsa": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dsa",
+            "default": 70.0
+          },
+          "iot_embedded": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iot Embedded",
+            "default": 70.0
+          },
+          "ml_math": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ml Math",
+            "default": 70.0
+          },
+          "cloud_computing": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cloud Computing",
+            "default": 70.0
+          },
+          "operating_systems": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Operating Systems",
+            "default": 70.0
+          }
+        },
+        "type": "object",
+        "title": "AcademicScoresInput"
+      },
+      "Body_extract_resume_competencies_api_v1_resume_extract_post": {
+        "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File",
+            "description": "Uploaded resume file (PDF, DOCX, or TXT)"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "Pasted resume raw text"
+          },
+          "manual_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Profile",
+            "description": "Optional manual student profile JSON string"
+          }
+        },
+        "type": "object",
+        "title": "Body_extract_resume_competencies_api_v1_resume_extract_post"
+      },
+      "Body_parse_student_resume_api_v1_resume_parse_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "Uploaded resume file (PDF or DOCX)"
+          },
+          "manual_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Profile",
+            "description": "Optional JSON string of manual student profile inputs to merge (manual inputs win on conflict)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_parse_student_resume_api_v1_resume_parse_post"
+      },
+      "Body_recommend_from_student_resume_api_v1_recommend_from_resume_post": {
+        "properties": {
+          "file": {
+            "anyOf": [
+              {
+                "type": "string",
+                "contentMediaType": "application/octet-stream"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File",
+            "description": "Uploaded resume file (PDF, DOCX, or TXT)"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text",
+            "description": "Pasted resume raw text"
+          },
+          "manual_profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Profile",
+            "description": "Optional manual student profile JSON string"
+          }
+        },
+        "type": "object",
+        "title": "Body_recommend_from_student_resume_api_v1_recommend_from_resume_post"
+      },
+      "ERPSyncRequest": {
+        "properties": {
+          "external_student_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Student Id",
+            "description": "Optional ERP student ID override; defaults to authenticated student's ERP ID"
+          }
+        },
+        "type": "object",
+        "title": "ERPSyncRequest"
+      },
+      "ExplanationRequest": {
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StudentProfileRequest"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nested student profile object"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
+          "semester": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semester"
+          },
+          "cgpa": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cgpa"
+          },
+          "academic_scores": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AcademicScoresInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skills": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/StudentSkillInput"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skills"
+          },
+          "interests": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interests"
+          },
+          "projects_completed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projects Completed"
+          },
+          "certifications_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certifications Count"
+          },
+          "stack_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stack Code",
+            "description": "Optional stack code to explain; defaults to top recommended"
+          }
+        },
+        "type": "object",
+        "title": "ExplanationRequest"
+      },
+      "FeatureContributionItem": {
+        "properties": {
+          "feature": {
+            "type": "string",
+            "title": "Feature",
+            "description": "Engineered feature token name",
+            "examples": [
+              "skill_python"
+            ]
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "Human-readable feature name",
+            "examples": [
+              "Python Programming Skill"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "title": "Value",
+            "description": "Student feature value [0.0 - 1.0]",
+            "examples": [
+              1.0
+            ]
+          },
+          "shap_value": {
+            "type": "number",
+            "title": "Shap Value",
+            "description": "SHAP attribution impact value",
+            "examples": [
+              0.1829
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction",
+            "description": "Impact direction ('supports' or 'reduces')",
+            "examples": [
+              "supports"
+            ]
+          },
+          "explanation_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation Note",
+            "description": "Plain-language explanation note for this feature"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feature",
+          "label",
+          "value",
+          "shap_value",
+          "direction"
+        ],
+        "title": "FeatureContributionItem"
+      },
+      "FeatureImpactSchema": {
+        "properties": {
+          "feature": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature",
+            "description": "Feature token name, e.g. 'course_web_technologies'"
+          },
+          "featureName": {
+            "type": "string",
+            "title": "Featurename",
+            "description": "Frontend compatible feature token name"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label",
+            "description": "Human-readable label"
+          },
+          "displayName": {
+            "type": "string",
+            "title": "Displayname",
+            "description": "Frontend display name"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Student feature value [0.0 - 1.0]"
+          },
+          "shapValue": {
+            "type": "number",
+            "title": "Shapvalue",
+            "description": "SHAP attribution impact weight"
+          },
+          "shap_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shap Value",
+            "description": "Snake_case SHAP attribution alias"
+          },
+          "impactDirection": {
+            "type": "string",
+            "title": "Impactdirection",
+            "description": "Impact direction: POSITIVE or NEGATIVE"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "description": "Feature category: ERP_ACADEMICS, STUDENT_INTEREST, EXISTING_SKILL, PORTFOLIO_EXPERIENCE"
+          },
+          "explanationNote": {
+            "type": "string",
+            "title": "Explanationnote",
+            "description": "Contextual explanation sentence"
+          },
+          "remedyElective": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remedyelective",
+            "description": "Recommended elective or workshop to bridge skill gap"
+          },
+          "potentialBoost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potentialboost",
+            "description": "Expected match score percentage boost upon bridging gap"
+          }
+        },
+        "type": "object",
+        "required": [
+          "featureName",
+          "displayName",
+          "shapValue",
+          "impactDirection",
+          "category",
+          "explanationNote"
+        ],
+        "title": "FeatureImpactSchema"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "InterestItemInput": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Domain"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority",
+            "default": 1
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "default": "STUDENT_SELECTED"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain"
+        ],
+        "title": "InterestItemInput"
+      },
+      "InterestsUpdateRequest": {
+        "properties": {
+          "interests": {
+            "items": {
+              "$ref": "#/components/schemas/InterestItemInput"
+            },
+            "type": "array",
+            "title": "Interests"
+          }
+        },
+        "type": "object",
+        "title": "InterestsUpdateRequest"
+      },
+      "ItemExplanationSchema": {
+        "properties": {
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "Plain-language explanation summary built from top SHAP features",
+            "examples": [
+              "Recommended mainly because of strong Python Programming Skill and Machine Learning & Mathematics Coursework."
+            ]
+          },
+          "top_features": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureContributionItem"
+            },
+            "type": "array",
+            "title": "Top Features",
+            "description": "Top contributing features sorted by absolute SHAP value impact"
+          },
+          "learning_prerequisites": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learning Prerequisites",
+            "description": "Foundational prerequisites for mastering this technology stack"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "top_features"
+        ],
+        "title": "ItemExplanationSchema"
+      },
+      "LoginRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "minLength": 5,
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 6,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest"
+      },
+      "ProfileUpdateRequest": {
+        "properties": {
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch"
+          },
+          "semester": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semester"
+          },
+          "cgpa": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cgpa"
+          },
+          "projects_completed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 50.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projects Completed"
+          },
+          "certifications_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certifications Count"
+          },
+          "career_goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Career Goal"
+          },
+          "learning_pace": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(self_paced|balanced|intensive)$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Learning Pace"
+          },
+          "weekly_hours": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 80.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weekly Hours"
+          }
+        },
+        "type": "object",
+        "title": "ProfileUpdateRequest"
+      },
+      "RecommendationItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "stack_code": {
+            "type": "string",
+            "title": "Stack Code"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "matchScore": {
+            "type": "number",
+            "title": "Matchscore"
+          },
+          "similarity_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Similarity Score",
+            "description": "TF-IDF cosine similarity score [0.0 - 1.0]"
+          },
+          "difficulty": {
+            "type": "string",
+            "title": "Difficulty"
+          },
+          "estimatedTimeToLearn": {
+            "type": "string",
+            "title": "Estimatedtimetolearn"
+          },
+          "targetRoles": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Targetroles"
+          },
+          "technologies": {
+            "items": {
+              "$ref": "#/components/schemas/TechItem"
+            },
+            "type": "array",
+            "title": "Technologies"
+          },
+          "whyRecommendedSnippet": {
+            "type": "string",
+            "title": "Whyrecommendedsnippet"
+          },
+          "matched_skills": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Skills",
+            "description": "Student skills matching this stack"
+          },
+          "missing_skills": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Skills",
+            "description": "Critical skills missing for this stack"
+          },
+          "next_to_learn": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next To Learn",
+            "description": "Prioritized next learning topics/modules"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "roadmap": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RoadmapStepSchema"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roadmap"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ItemExplanationSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SHAP explainability insights (populated when explain=true)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "stack_code",
+          "title",
+          "category",
+          "matchScore",
+          "difficulty",
+          "estimatedTimeToLearn",
+          "targetRoles",
+          "technologies",
+          "whyRecommendedSnippet",
+          "rank"
+        ],
+        "title": "RecommendationItemResponse"
+      },
+      "RecommendationResponse": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "title": "Student Id"
+          },
+          "model_version": {
+            "type": "string",
+            "title": "Model Version"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp"
+          },
+          "primary_recommendation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecommendationItemResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "alternative_recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendationItemResponse"
+            },
+            "type": "array",
+            "title": "Alternative Recommendations"
+          },
+          "all_ranked_stacks": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendationItemResponse"
+            },
+            "type": "array",
+            "title": "All Ranked Stacks"
+          },
+          "recommendations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RecommendationItemResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendations",
+            "description": "Alias for all_ranked_stacks containing full recommendations with optional explanations"
+          },
+          "active_student_features": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Active Student Features"
+          },
+          "history_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "History Id",
+            "description": "Persisted recommendation history record ID if saved"
+          }
+        },
+        "type": "object",
+        "required": [
+          "student_id",
+          "model_version",
+          "timestamp",
+          "primary_recommendation",
+          "alternative_recommendations",
+          "all_ranked_stacks",
+          "active_student_features"
+        ],
+        "title": "RecommendationResponse"
+      },
+      "RegisterRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "minLength": 5,
+            "title": "Email",
+            "description": "Student institutional email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 6,
+            "title": "Password",
+            "description": "Account password (min 6 chars)"
+          },
+          "full_name": {
+            "type": "string",
+            "minLength": 2,
+            "title": "Full Name",
+            "description": "Student display name"
+          },
+          "student_id": {
+            "type": "string",
+            "minLength": 3,
+            "title": "Student Id",
+            "description": "Institutional ERP roll or student ID"
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch",
+            "default": "CSE (IoT)"
+          },
+          "semester": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semester",
+            "default": 6
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password",
+          "full_name",
+          "student_id"
+        ],
+        "title": "RegisterRequest"
+      },
+      "ResumeExtractResponse": {
+        "properties": {
+          "extraction_method": {
+            "type": "string",
+            "title": "Extraction Method",
+            "description": "Method utilized: rule_based, llm_gemini, or llm_fallback"
+          },
+          "extracted_skills": {
+            "items": {
+              "$ref": "#/components/schemas/model__resume__schemas__ExtractedSkill"
+            },
+            "type": "array",
+            "title": "Extracted Skills",
+            "description": "List of extracted technical skills"
+          },
+          "extracted_domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extracted Domains",
+            "description": "List of recognized career domains"
+          },
+          "projects_count": {
+            "type": "integer",
+            "title": "Projects Count",
+            "description": "Count of detected projects"
+          },
+          "certifications_count": {
+            "type": "integer",
+            "title": "Certifications Count",
+            "description": "Count of detected certifications"
+          },
+          "cgpa_hint": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cgpa Hint",
+            "description": "Extracted CGPA if present in resume"
+          },
+          "experience_level": {
+            "type": "string",
+            "title": "Experience Level",
+            "description": "Classified student experience tier"
+          },
+          "mapped_features": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Mapped Features",
+            "description": "Full 48-dimensional normalized feature dictionary"
+          },
+          "confidences": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Confidences",
+            "description": "Confidence scores per feature field [0.0 - 1.0]"
+          },
+          "merged_profile": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Merged Profile",
+            "description": "Student profile dictionary ready for model inference"
+          }
+        },
+        "type": "object",
+        "required": [
+          "extraction_method",
+          "extracted_skills",
+          "extracted_domains",
+          "projects_count",
+          "certifications_count",
+          "experience_level",
+          "mapped_features",
+          "confidences",
+          "merged_profile"
+        ],
+        "title": "ResumeExtractResponse",
+        "description": "API response model for POST /api/v1/resume/extract.",
+        "example": {
+          "certifications_count": 1,
+          "cgpa_hint": 8.5,
+          "confidences": {
+            "cgpa": 0.8,
+            "course_web_technologies": 0.0,
+            "skill_docker": 0.85,
+            "skill_python": 0.9
+          },
+          "experience_level": "intermediate",
+          "extracted_domains": [
+            "cloud_devops",
+            "ai_ml"
+          ],
+          "extracted_skills": [
+            {
+              "confidence": 0.9,
+              "level": "advanced",
+              "name": "python",
+              "source": "RESUME_RULE"
+            },
+            {
+              "confidence": 0.85,
+              "level": "intermediate",
+              "name": "docker",
+              "source": "RESUME_RULE"
+            }
+          ],
+          "extraction_method": "rule_based",
+          "mapped_features": {
+            "cgpa": 0.85,
+            "course_web_technologies": 0.7,
+            "skill_docker": 0.67,
+            "skill_python": 1.0
+          },
+          "merged_profile": {
+            "cgpa": 8.5,
+            "interests": [
+              "cloud_devops",
+              "ai_ml"
+            ],
+            "skills": [
+              {
+                "level": "advanced",
+                "name": "python"
+              }
+            ]
+          },
+          "projects_count": 2
+        }
+      },
+      "ResumeParseResponse": {
+        "properties": {
+          "filename": {
+            "type": "string",
+            "title": "Filename",
+            "description": "Name of uploaded resume file"
+          },
+          "extraction_method": {
+            "type": "string",
+            "title": "Extraction Method",
+            "description": "Extraction engine utilized (llm or deterministic_fallback)"
+          },
+          "extracted_skills": {
+            "items": {
+              "$ref": "#/components/schemas/app__resume__schemas__ExtractedSkill"
+            },
+            "type": "array",
+            "title": "Extracted Skills",
+            "description": "Extracted technical skills with proficiency"
+          },
+          "extracted_domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Extracted Domains",
+            "description": "Extracted domain interests"
+          },
+          "projects_count": {
+            "type": "integer",
+            "title": "Projects Count",
+            "description": "Number of detected projects"
+          },
+          "certifications_count": {
+            "type": "integer",
+            "title": "Certifications Count",
+            "description": "Number of detected certifications"
+          },
+          "experience_level": {
+            "type": "string",
+            "title": "Experience Level",
+            "description": "Estimated experience level"
+          },
+          "mapped_features": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Mapped Features",
+            "description": "48-feature mapping dictionary"
+          },
+          "merged_profile": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Merged Profile",
+            "description": "Complete profile merged with manual inputs (manual inputs win on conflict)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filename",
+          "extraction_method",
+          "extracted_skills",
+          "extracted_domains",
+          "projects_count",
+          "certifications_count",
+          "experience_level",
+          "mapped_features",
+          "merged_profile"
+        ],
+        "title": "ResumeParseResponse"
+      },
+      "RoadmapStepSchema": {
+        "properties": {
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "duration": {
+            "type": "string",
+            "title": "Duration"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "topics": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "recommendedResource": {
+            "type": "string",
+            "title": "Recommendedresource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "phase",
+          "duration",
+          "title",
+          "topics",
+          "recommendedResource"
+        ],
+        "title": "RoadmapStepSchema"
+      },
+      "SkillsUpdateRequest": {
+        "properties": {
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/StudentSkillInput"
+            },
+            "type": "array",
+            "title": "Skills"
+          }
+        },
+        "type": "object",
+        "title": "SkillsUpdateRequest"
+      },
+      "StackExplanationResponse": {
+        "properties": {
+          "recommendationId": {
+            "type": "string",
+            "title": "Recommendationid",
+            "description": "Catalog identifier, e.g. 'rec-mern-001'"
+          },
+          "recommendationTitle": {
+            "type": "string",
+            "title": "Recommendationtitle",
+            "description": "Human-readable technology stack title"
+          },
+          "stackCode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stackcode",
+            "description": "Target stack code, e.g. 'MERN_FULL_STACK'"
+          },
+          "baseConfidence": {
+            "type": "number",
+            "title": "Baseconfidence",
+            "description": "Model prior base probability / baseline confidence"
+          },
+          "predictedConfidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Predictedconfidence",
+            "description": "Model inference probability for the stack"
+          },
+          "summaryText": {
+            "type": "string",
+            "title": "Summarytext",
+            "description": "1-2 plain-English sentences summarizing key drivers and gaps"
+          },
+          "topPositiveFactors": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureImpactSchema"
+            },
+            "type": "array",
+            "title": "Toppositivefactors",
+            "description": "Top 5 positive contributing factors (SHAP >= 0)"
+          },
+          "topNegativeFactors": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureImpactSchema"
+            },
+            "type": "array",
+            "title": "Topnegativefactors",
+            "description": "Top 5 negative contributing factors (SHAP < 0)"
+          },
+          "learningPrerequisites": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Learningprerequisites",
+            "description": "Foundational prerequisites for mastering this technology stack"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recommendationId",
+          "recommendationTitle",
+          "baseConfidence",
+          "summaryText",
+          "topPositiveFactors",
+          "topNegativeFactors",
+          "learningPrerequisites"
+        ],
+        "title": "StackExplanationResponse"
+      },
+      "StudentProfileRequest": {
+        "properties": {
+          "student_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id",
+            "description": "Student ERP roll or ID",
+            "default": "SKIT/STUDENT/001"
+          },
+          "branch": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Branch",
+            "description": "Academic branch",
+            "default": "CSE (IoT)"
+          },
+          "semester": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semester",
+            "default": 6
+          },
+          "cgpa": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cgpa",
+            "default": 7.5
+          },
+          "academic_scores": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AcademicScoresInput"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "skills": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/StudentSkillInput"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skills",
+            "description": "Declared or parsed technical skills"
+          },
+          "interests": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interests",
+            "description": "List of domain interests"
+          },
+          "projects_completed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 20.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projects Completed",
+            "default": 1
+          },
+          "certifications_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 10.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certifications Count",
+            "default": 0
+          },
+          "career_goal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Career Goal",
+            "description": "Optional student target career role"
+          },
+          "top_k": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 7.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top K",
+            "description": "Number of top recommendations to return",
+            "default": 3
+          },
+          "resume_uploaded": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Uploaded",
+            "description": "Flag indicating if resume was parsed",
+            "default": false
+          },
+          "resume_data": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Data",
+            "description": "Optional raw resume extraction data"
+          },
+          "resume_features": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume Features",
+            "description": "Optional resume-derived feature weights"
+          }
+        },
+        "type": "object",
+        "title": "StudentProfileRequest"
+      },
+      "StudentSkillInput": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Skill name, e.g. 'python', 'react'"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level",
+            "description": "Proficiency level: beginner, intermediate, advanced",
+            "default": "intermediate"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "Source: ERP_COURSEWORK, SELF_REPORTED, RESUME_PARSED",
+            "default": "SELF_REPORTED"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "StudentSkillInput"
+      },
+      "TechItem": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "category"
+        ],
+        "title": "TechItem"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "app__resume__schemas__ExtractedSkill": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Canonical or raw skill name, e.g. 'python', 'react'"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level",
+            "description": "Proficiency level: beginner, intermediate, advanced",
+            "default": "intermediate"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "description": "Source indicator for skill provenance",
+            "default": "RESUME_PARSED"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ExtractedSkill"
+      },
+      "model__resume__schemas__ExtractedSkill": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "Canonical skill identifier (e.g., 'python', 'docker', 'react')"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level",
+            "description": "Proficiency level: beginner, intermediate, advanced",
+            "default": "intermediate"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source",
+            "description": "Source indicator: RESUME_RULE, RESUME_LLM, MANUAL",
+            "default": "RESUME_EXTRACTED"
+          },
+          "confidence": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "description": "Extraction confidence score",
+            "default": 0.85
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ExtractedSkill",
+        "description": "Individual skill extracted from resume text or manual profile input."
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}
